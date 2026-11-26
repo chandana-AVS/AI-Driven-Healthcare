@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { useAsync } from '../hooks/useAsync'
 import { contentApi, patientApi } from '../services/api'
 import { formatDate, labelFor, languageLabel } from '../utils/constants'
+import { t } from '../i18n'
 
 export default function PatientDashboard() {
   const { user } = useAuth()
@@ -23,42 +24,42 @@ export default function PatientDashboard() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title={`Namaste, ${user.full_name.split(' ')[0]} 👋`} subtitle="Here is a summary of your health information." />
+      <PageHeader title={t('dashboard.patient.greeting', { name: user.full_name.split(' ')[0] })} subtitle={t('dashboard.patient.subtitle')} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={FileText} label="Documents" value={docs.data?.total} />
-        <StatCard icon={ClipboardList} label="History entries" value={history.data?.entries.length} tone="sky" />
-        <StatCard icon={Users} label="Care team members" value={activeGrants} tone="violet" />
-        <StatCard icon={Languages} label="Preferred language" value={languageLabel(user.preferred_language).split(' ')[0]} tone="amber" />
+        <StatCard icon={FileText} label={t('dashboard.patient.stat.documents')} value={docs.data?.total} />
+        <StatCard icon={ClipboardList} label={t('dashboard.patient.stat.historyEntries')} value={history.data?.entries.length} tone="sky" />
+        <StatCard icon={Users} label={t('dashboard.patient.stat.careTeam')} value={activeGrants} tone="violet" />
+        <StatCard icon={Languages} label={t('dashboard.patient.stat.preferredLanguage')} value={languageLabel(user.preferred_language).split(' ')[0]} tone="amber" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="card lg:col-span-1">
-          <h2 className="text-lg font-semibold">Profile summary</h2>
+          <h2 className="text-lg font-semibold">{t('dashboard.patient.profileSummary')}</h2>
           {profile.loading ? <Spinner /> : (
             <dl className="mt-3 space-y-2 text-sm">
               {[
-                ['Name', user.full_name], ['Email', user.email || '—'], ['Phone', user.phone || '—'],
-                ['Language', languageLabel(user.preferred_language)],
-                ['Date of birth', formatDate(p?.date_of_birth)], ['Gender', p?.gender || '—'],
-                ['Emergency contact', p?.emergency_contact_name ? `${p.emergency_contact_name} (${p.emergency_contact_phone || '—'})` : '—'],
+                [t('dashboard.patient.profile.name'), user.full_name], [t('dashboard.patient.profile.email'), user.email || '—'], [t('dashboard.patient.profile.phone'), user.phone || '—'],
+                [t('dashboard.patient.profile.language'), languageLabel(user.preferred_language)],
+                [t('dashboard.patient.profile.dateOfBirth'), formatDate(p?.date_of_birth)], [t('dashboard.patient.profile.gender'), p?.gender || '—'],
+                [t('dashboard.patient.profile.emergencyContact'), p?.emergency_contact_name ? `${p.emergency_contact_name} (${p.emergency_contact_phone || '—'})` : '—'],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3"><dt className="text-slate-500">{k}</dt><dd className="text-right font-medium text-slate-800">{v}</dd></div>
               ))}
             </dl>
           )}
-          <Link to="/profile" className="btn-secondary mt-4 w-full">Edit profile &amp; language</Link>
+          <Link to="/profile" className="btn-secondary mt-4 w-full">{t('dashboard.patient.editProfile')}</Link>
         </div>
         <div className="lg:col-span-2"><UploadForm uploadFn={patientApi.upload} onUploaded={refresh} /></div>
       </div>
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-semibold">Recent documents</h2>
-          <Link to="/documents" className="text-sm font-semibold text-brand-700 hover:underline">View all</Link>
+          <h2 className="text-xl font-semibold">{t('dashboard.patient.recentDocuments')}</h2>
+          <Link to="/documents" className="text-sm font-semibold text-brand-700 hover:underline">{t('dashboard.patient.viewAll')}</Link>
         </div>
         {docs.loading ? <Spinner /> : docs.error ? <Alert type="error">{docs.error}</Alert> : docs.data.items.length === 0 ? (
-          <EmptyState icon={FileText} title="No documents yet">Upload your first prescription or report above.</EmptyState>
+          <EmptyState icon={FileText} title={t('dashboard.patient.noDocuments.title')}>{t('dashboard.patient.noDocuments.body')}</EmptyState>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {docs.data.items.slice(0, 3).map((d) => <DocumentCard key={d.id} doc={d} onDeleted={refresh} />)}
@@ -69,15 +70,15 @@ export default function PatientDashboard() {
       <div className="grid gap-6 lg:grid-cols-2">
         <section>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Medical history</h2>
-            <Link to="/history" className="text-sm font-semibold text-brand-700 hover:underline">Full history</Link>
+            <h2 className="text-xl font-semibold">{t('dashboard.patient.medicalHistory')}</h2>
+            <Link to="/history" className="text-sm font-semibold text-brand-700 hover:underline">{t('dashboard.patient.fullHistory')}</Link>
           </div>
           {history.loading ? <Spinner /> : <HistoryTimeline entries={history.data?.entries.slice(0, 4)} />}
         </section>
         <section>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Healthcare information</h2>
-            <Link to="/health-info" className="text-sm font-semibold text-brand-700 hover:underline">Browse all</Link>
+            <h2 className="text-xl font-semibold">{t('dashboard.patient.healthInfo')}</h2>
+            <Link to="/health-info" className="text-sm font-semibold text-brand-700 hover:underline">{t('dashboard.patient.browseAll')}</Link>
           </div>
           {content.loading ? <Spinner /> : content.data?.length ? (
             <div className="space-y-3">
@@ -91,8 +92,8 @@ export default function PatientDashboard() {
               <MedicalDisclaimer />
             </div>
           ) : (
-            <EmptyState icon={BookOpen} title="No articles in your language yet">
-              <Link to="/health-info" className="text-brand-700 hover:underline">See articles in all languages</Link>
+            <EmptyState icon={BookOpen} title={t('dashboard.patient.noArticles.title')}>
+              <Link to="/health-info" className="text-brand-700 hover:underline">{t('dashboard.patient.noArticles.link')}</Link>
             </EmptyState>
           )}
         </section>

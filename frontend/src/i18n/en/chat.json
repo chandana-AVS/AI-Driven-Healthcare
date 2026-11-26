@@ -1,0 +1,23 @@
+{
+  "chat.open": "Ramu",
+  "chat.close": "Close chat",
+  "chat.title": "Health Helper",
+  "chat.subtitle": "Ask in your own language",
+  "chat.welcome": "Namaste {name}! I can answer health questions, explain medicines your doctor wrote, and help you use this app. What would you like to ask?",
+  "chat.placeholder": "Type your question…",
+  "chat.send": "Send",
+  "chat.thinking": "Thinking…",
+  "chat.failed": "Could not get an answer. Please try again.",
+  "chat.clear": "New chat",
+  "chat.disclaimer": "General health information, not a diagnosis.",
+  "chat.emergency": "This sounds urgent. Tap to call 108 now",
+  "chat.signedOutTitle": "Ask your health questions",
+  "chat.signedOutText": "Log in or register for free to chat with the Health Helper in your language.",
+  "chat.login": "Log in",
+  "chat.register": "Register as patient",
+  "chat.starter.fever": "My child has fever. What should I do?",
+  "chat.starter.medicine": "How do I read 1-0-1 on my prescription?",
+  "chat.starter.diet": "What should I eat if I have diabetes?",
+  "chat.starter.upload": "How do I upload my prescription?",
+  "home.chatCta": "Chat with Health Helper"
+}

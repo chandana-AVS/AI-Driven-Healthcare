@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { errorMessage } from '../services/api'
 import { ALLOWED_UPLOAD, DOCUMENT_TYPES, formatBytes, today } from '../utils/constants'
 import { Alert, Field } from './ui'
+import { t } from '../i18n'
 
 /** Validates on the client, then calls `uploadFn(formData, onProgress)`. Backend re-validates everything. */
 export default function UploadForm({ uploadFn, onUploaded }) {
@@ -17,13 +18,13 @@ export default function UploadForm({ uploadFn, onUploaded }) {
   const inputRef = useRef(null)
 
   const validate = (f) => {
-    if (!f) return 'Please choose a file.'
+    if (!f) return t('upload.error.chooseFile')
     const ext = f.name.slice(f.name.lastIndexOf('.')).toLowerCase()
     if (!ALLOWED_UPLOAD.extensions.includes(ext) || (f.type && !ALLOWED_UPLOAD.mimes.includes(f.type))) {
-      return 'Only PDF, JPG, JPEG or PNG files are allowed.'
+      return t('upload.error.fileType')
     }
-    if (f.size > ALLOWED_UPLOAD.maxBytes) return 'File is larger than 10 MB.'
-    if (f.size === 0) return 'The selected file is empty.'
+    if (f.size > ALLOWED_UPLOAD.maxBytes) return t('upload.error.tooLarge')
+    if (f.size === 0) return t('upload.error.empty')
     return ''
   }
 
@@ -46,12 +47,12 @@ export default function UploadForm({ uploadFn, onUploaded }) {
     setBusy(true); setError(''); setSuccess(''); setProgress(0)
     try {
       const { data } = await uploadFn(fd, (evt) => evt.total && setProgress(Math.round((evt.loaded / evt.total) * 100)))
-      setSuccess(`"${data.document_name}" uploaded successfully.`)
+      setSuccess(t('upload.success', { name: data.document_name }))
       setFile(null); setDocumentName(''); setDocumentDate('')
       if (inputRef.current) inputRef.current.value = ''
       onUploaded?.(data)
     } catch (err) {
-      setError(errorMessage(err, 'Upload failed.'))
+      setError(errorMessage(err, t('upload.error.failed')))
     } finally {
       setBusy(false)
     }
@@ -59,7 +60,7 @@ export default function UploadForm({ uploadFn, onUploaded }) {
 
   return (
     <form onSubmit={submit} className="card space-y-4">
-      <h2 className="text-lg font-semibold">Upload a medical document</h2>
+      <h2 className="text-lg font-semibold">{t('upload.title')}</h2>
       <label
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files?.[0]) }}
@@ -70,8 +71,8 @@ export default function UploadForm({ uploadFn, onUploaded }) {
           <span className="font-medium text-slate-800">{file.name} <span className="text-slate-500">({formatBytes(file.size)})</span></span>
         ) : (
           <>
-            <span className="font-medium text-slate-800">Tap to choose a file or drag it here</span>
-            <span className="mt-1 text-xs text-slate-500">PDF, JPG, JPEG or PNG · up to 10 MB</span>
+            <span className="font-medium text-slate-800">{t('upload.chooseFile')}</span>
+            <span className="mt-1 text-xs text-slate-500">{t('upload.fileHint')}</span>
           </>
         )}
         <input ref={inputRef} type="file" className="sr-only" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
@@ -79,16 +80,16 @@ export default function UploadForm({ uploadFn, onUploaded }) {
       </label>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Document category">
+        <Field label={t('upload.category')}>
           <select className="input" value={documentType} onChange={(e) => setDocumentType(e.target.value)}>
-            {DOCUMENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            {DOCUMENT_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
           </select>
         </Field>
-        <Field label="Document date (optional)">
+        <Field label={t('upload.date')}>
           <input type="date" className="input" max={today()} value={documentDate} onChange={(e) => setDocumentDate(e.target.value)} />
         </Field>
-        <Field label="Title (optional)">
-          <input className="input" maxLength={255} placeholder="e.g. Fever prescription" value={documentName}
+        <Field label={t('upload.titleLabel')}>
+          <input className="input" maxLength={255} placeholder={t('upload.titlePlaceholder')} value={documentName}
             onChange={(e) => setDocumentName(e.target.value)} />
         </Field>
       </div>
@@ -102,7 +103,7 @@ export default function UploadForm({ uploadFn, onUploaded }) {
         </div>
       )}
       <button type="submit" className="btn-primary w-full sm:w-auto" disabled={busy || !file}>
-        <UploadCloud className="h-4 w-4" />{busy ? `Uploading… ${progress}%` : 'Upload document'}
+        <UploadCloud className="h-4 w-4" />{busy ? t('upload.uploading', { progress }) : t('upload.submit')}
       </button>
     </form>
   )

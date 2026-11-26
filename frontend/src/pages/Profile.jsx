@@ -4,6 +4,7 @@ import LanguageSelector from '../components/LanguageSelector'
 import OtpVerify from '../components/OtpVerify'
 import { Alert, Field, PageHeader, Spinner, StatusBadge } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
+import { t } from '../i18n'
 import { errorMessage, patientApi, userApi, workerApi } from '../services/api'
 import { languageLabel, today } from '../utils/constants'
 
@@ -47,13 +48,13 @@ export default function Profile() {
       })
       setUser(data)
     }, setAccountMsg, account.phone.trim() && account.phone.trim() !== user.phone
-      ? 'Saved. We sent a verification code to your new phone number.' : 'Personal information updated.')
+      ? t('profile.savedNewPhone') : t('profile.accountUpdated'))
   }
 
   const changeLanguage = (code) => run('lang', async () => {
     const { data } = await userApi.updateLanguage(code)
     setUser(data)
-  }, setLangMsg, `Preferred language set to ${languageLabel(code)}.`)
+  }, setLangMsg, t('profile.languageSet', { language: languageLabel(code) }))
 
   const saveExtra = (e) => {
     e.preventDefault()
@@ -64,7 +65,7 @@ export default function Profile() {
       } else {
         await workerApi.update({ designation: extra.designation.trim() || null, organization: extra.organization.trim() || null })
       }
-    }, setExtraMsg, 'Profile details saved.')
+    }, setExtraMsg, t('profile.detailsSaved'))
   }
 
   const setA = (k) => (e) => setAccount((a) => ({ ...a, [k]: e.target.value }))
@@ -72,39 +73,39 @@ export default function Profile() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My Profile" subtitle="Manage your personal information, contact details and language." />
+      <PageHeader title={t('profile.title')} subtitle={t('profile.subtitle')} />
 
       <form onSubmit={saveAccount} className="card space-y-4">
-        <h2 className="text-lg font-semibold">Personal information</h2>
+        <h2 className="text-lg font-semibold">{t('profile.personalInfo')}</h2>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Full name"><input className="input" value={account.full_name} onChange={setA('full_name')} required minLength={2} /></Field>
-          <Field label="Email"><input className="input" type="email" value={account.email} onChange={setA('email')} /></Field>
-          <Field label="Phone *"><input className="input" type="tel" value={account.phone} onChange={setA('phone')} required /></Field>
+          <Field label={t('profile.fullName')}><input className="input" value={account.full_name} onChange={setA('full_name')} required minLength={2} /></Field>
+          <Field label={t('profile.email')}><input className="input" type="email" value={account.email} onChange={setA('email')} /></Field>
+          <Field label={t('profile.phone')}><input className="input" type="tel" value={account.phone} onChange={setA('phone')} required /></Field>
         </div>
         <Alert type={accountMsg.type}>{accountMsg.text}</Alert>
-        <button className="btn-primary" disabled={busy === 'account'}><Save className="h-4 w-4" />Save changes</button>
+        <button className="btn-primary" disabled={busy === 'account'}><Save className="h-4 w-4" />{t('profile.saveButton')}</button>
       </form>
 
       {user.phone && !user.phone_verified && (
         <section className="card space-y-4 border-amber-200">
           <div>
-            <h2 className="text-lg font-semibold">Verify your phone number</h2>
+            <h2 className="text-lg font-semibold">{t('profile.verifyTitle')}</h2>
             <p className="text-sm text-slate-500">
-              Enter the code we sent to {user.phone}. You will need a verified number the next time you log in.
+              {t('profile.verifyText', { phone: user.phone })}
             </p>
           </div>
           <OtpVerify compact identifier={user.phone} onVerified={async () => {
             const { data } = await userApi.me()
             setUser(data)
-            setAccountMsg('success', 'Phone number verified.')
+            setAccountMsg('success', t('profile.phoneVerified'))
           }} />
         </section>
       )}
 
       <section className="card space-y-4">
         <div>
-          <h2 className="text-lg font-semibold">Preferred language</h2>
-          <p className="text-sm text-slate-500">Health information and future translations will use this language.</p>
+          <h2 className="text-lg font-semibold">{t('profile.languageTitle')}</h2>
+          <p className="text-sm text-slate-500">{t('profile.languageText')}</p>
         </div>
         <LanguageSelector value={user.preferred_language} onChange={changeLanguage} disabled={busy === 'lang'} />
         <Alert type={langMsg.type}>{langMsg.text}</Alert>
@@ -113,33 +114,33 @@ export default function Profile() {
       {(isPatient || isWorker) && (
         <form onSubmit={saveExtra} className="card space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">{isPatient ? 'Health profile' : 'Professional profile'}</h2>
+            <h2 className="text-lg font-semibold">{isPatient ? t('profile.healthProfile') : t('profile.professionalProfile')}</h2>
             {isWorker && extra && <StatusBadge status={extra.verification_status} />}
           </div>
           {!extra ? <Spinner /> : isPatient ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Date of birth"><input type="date" className="input" max={today()} value={extra.date_of_birth} onChange={setE('date_of_birth')} /></Field>
-                <Field label="Gender">
+                <Field label={t('profile.dateOfBirth')}><input type="date" className="input" max={today()} value={extra.date_of_birth} onChange={setE('date_of_birth')} /></Field>
+                <Field label={t('profile.gender')}>
                   <select className="input" value={extra.gender} onChange={setE('gender')}>
-                    <option value="">Prefer not to say</option><option>Female</option><option>Male</option><option>Other</option>
+                    <option value="">{t('profile.genderPreferNot')}</option><option value="Female">{t('profile.genderFemale')}</option><option value="Male">{t('profile.genderMale')}</option><option value="Other">{t('profile.genderOther')}</option>
                   </select>
                 </Field>
               </div>
-              <Field label="Address"><textarea className="input" rows={2} value={extra.address} onChange={setE('address')} /></Field>
+              <Field label={t('profile.address')}><textarea className="input" rows={2} value={extra.address} onChange={setE('address')} /></Field>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Emergency contact name"><input className="input" value={extra.emergency_contact_name} onChange={setE('emergency_contact_name')} /></Field>
-                <Field label="Emergency contact phone"><input className="input" type="tel" value={extra.emergency_contact_phone} onChange={setE('emergency_contact_phone')} /></Field>
+                <Field label={t('profile.emergencyName')}><input className="input" value={extra.emergency_contact_name} onChange={setE('emergency_contact_name')} /></Field>
+                <Field label={t('profile.emergencyPhone')}><input className="input" type="tel" value={extra.emergency_contact_phone} onChange={setE('emergency_contact_phone')} /></Field>
               </div>
             </>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Designation"><input className="input" value={extra.designation} onChange={setE('designation')} /></Field>
-              <Field label="Organization"><input className="input" value={extra.organization} onChange={setE('organization')} /></Field>
+              <Field label={t('profile.designation')}><input className="input" value={extra.designation} onChange={setE('designation')} /></Field>
+              <Field label={t('profile.organization')}><input className="input" value={extra.organization} onChange={setE('organization')} /></Field>
             </div>
           )}
           <Alert type={extraMsg.type}>{extraMsg.text}</Alert>
-          <button className="btn-primary" disabled={busy === 'extra' || !extra}><Save className="h-4 w-4" />Save profile</button>
+          <button className="btn-primary" disabled={busy === 'extra' || !extra}><Save className="h-4 w-4" />{t('profile.saveProfileButton')}</button>
         </form>
       )}
     </div>

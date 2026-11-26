@@ -9,15 +9,16 @@ import { Alert, Field, PageHeader, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useSessionState } from '../hooks/useSessionState'
 import { aiApi, errorMessage } from '../services/api'
+import { t } from '../i18n'
 import { TEXT_TYPES } from '../utils/constants'
 
 const NL = String.fromCharCode(10)
 
 const TABS = [
-  ['translate', 'Translate', Languages],
-  ['simplify', 'Explain simply', Lightbulb],
-  ['extract', 'Find medicines & diseases', Search],
-  ['symptoms', 'Symptom helper', Stethoscope],
+  ['translate', 'assistant.tab.translate', Languages],
+  ['simplify', 'assistant.tab.simplify', Lightbulb],
+  ['extract', 'assistant.tab.extract', Search],
+  ['symptoms', 'assistant.tab.symptoms', Stethoscope],
 ]
 
 // The last result of each tool is kept for this browser tab, so it is still there after pressing Back.
@@ -33,7 +34,7 @@ function useAiCall(fn, key) {
       setData({ ...result, _language: payload.target_language || payload.language })
       setState({ busy: false, error: '' })
     } catch (err) {
-      setState({ busy: false, error: errorMessage(err, 'The AI request failed.') })
+      setState({ busy: false, error: errorMessage(err, t('assistant.failed')) })
     }
   }
   return [{ ...state, data }, run]
@@ -46,7 +47,7 @@ function useDraft(key, initial) {
 
 function TextInput({ value, onChange, placeholder }) {
   return (
-    <Field label="Medical text" hint="Type or paste the text from a prescription, discharge summary or instruction sheet">
+    <Field label={t('assistant.medicalText')} hint={t('assistant.medicalTextHint')}>
       <textarea className="input min-h-40" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} maxLength={20000} />
     </Field>
   )
@@ -63,26 +64,26 @@ function TranslatePanel({ language, setLanguage }) {
     <div className="space-y-5">
       <form className="card space-y-4" onSubmit={(e) => { e.preventDefault(); run({ text, target_language: language, text_type: textType }) }}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Type of text">
+          <Field label={t('assistant.textType')}>
             <select className="input" value={textType} onChange={(e) => setTextType(e.target.value)}>
-              {TEXT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              {TEXT_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
             </select>
           </Field>
-          <LanguageSelect label="Translate into" value={language} onChange={setLanguage} />
+          <LanguageSelect label={t('assistant.translateInto')} value={language} onChange={setLanguage} />
         </div>
         <TextInput value={text} onChange={setText} placeholder={SAMPLE} />
-        <SubmitRow busy={state.busy} disabled={text.trim().length < 2} label="Translate" onSample={() => setText(SAMPLE)} />
+        <SubmitRow busy={state.busy} disabled={text.trim().length < 2} label={t('assistant.translateButton')} onSample={() => setText(SAMPLE)} />
       </form>
       <Alert type="error">{state.error}</Alert>
-      {state.busy && <Spinner label="Translating…" />}
+      {state.busy && <Spinner label={t('assistant.translating')} />}
       {r && (
         <>
           <ResultActions language={r._language || language} text={`${r.simplified}
 
 ${r.translation}`} />
-          <Section icon={Sparkles} title="Simple version"><p className="whitespace-pre-line text-lg leading-relaxed">{r.simplified}</p></Section>
-          <Section icon={ListChecks} title="Key points"><BulletList items={r.key_points} /></Section>
-          <Section icon={Languages} title="Full translation"><p className="whitespace-pre-line leading-relaxed">{r.translation}</p></Section>
+          <Section icon={Sparkles} title={t('assistant.simpleVersion')}><p className="whitespace-pre-line text-lg leading-relaxed">{r.simplified}</p></Section>
+          <Section icon={ListChecks} title={t('assistant.keyPoints')}><BulletList items={r.key_points} /></Section>
+          <Section icon={Languages} title={t('assistant.fullTranslation')}><p className="whitespace-pre-line leading-relaxed">{r.translation}</p></Section>
           <Glossary terms={r.glossary} />
           <AiDisclaimer />
         </>
@@ -98,19 +99,19 @@ function SimplifyPanel({ language, setLanguage }) {
   return (
     <div className="space-y-5">
       <form className="card space-y-4" onSubmit={(e) => { e.preventDefault(); run({ text, language }) }}>
-        <LanguageSelect label="Explain in" value={language} onChange={setLanguage} />
-        <TextInput value={text} onChange={setText} placeholder="e.g. Diagnosed with Type 2 DM with HTN. Advised HbA1c every 3 months." />
-        <SubmitRow busy={state.busy} disabled={text.trim().length < 2} label="Explain simply" />
+        <LanguageSelect label={t('assistant.explainIn')} value={language} onChange={setLanguage} />
+        <TextInput value={text} onChange={setText} placeholder={t('assistant.simplifyPlaceholder')} />
+        <SubmitRow busy={state.busy} disabled={text.trim().length < 2} label={t('assistant.explainButton')} />
       </form>
       <Alert type="error">{state.error}</Alert>
-      {state.busy && <Spinner label="Preparing a simple explanation…" />}
+      {state.busy && <Spinner label={t('assistant.preparing')} />}
       {r && (
         <>
           <ResultActions language={r._language || language} text={[r.simple_explanation, ...r.key_points, ...r.guidance].join(NL)} />
-          <Section icon={Lightbulb} title="What this means"><p className="whitespace-pre-line text-lg leading-relaxed">{r.simple_explanation}</p></Section>
-          <Section icon={ListChecks} title="Key points"><BulletList items={r.key_points} /></Section>
-          <Section icon={ShieldCheck} title="What you can do"><BulletList items={r.guidance} /></Section>
-          <Section icon={MessageCircleQuestion} title="Questions to ask your doctor"><BulletList items={r.questions_for_doctor} /></Section>
+          <Section icon={Lightbulb} title={t('assistant.whatThisMeans')}><p className="whitespace-pre-line text-lg leading-relaxed">{r.simple_explanation}</p></Section>
+          <Section icon={ListChecks} title={t('assistant.keyPoints')}><BulletList items={r.key_points} /></Section>
+          <Section icon={ShieldCheck} title={t('assistant.whatYouCanDo')}><BulletList items={r.guidance} /></Section>
+          <Section icon={MessageCircleQuestion} title={t('assistant.questions')}><BulletList items={r.questions_for_doctor} /></Section>
           <Glossary terms={r.glossary} />
           <AiDisclaimer />
         </>
@@ -126,12 +127,12 @@ function ExtractPanel({ language, setLanguage }) {
   return (
     <div className="space-y-5">
       <form className="card space-y-4" onSubmit={(e) => { e.preventDefault(); run({ text, language }) }}>
-        <LanguageSelect label="Explanations in" value={language} onChange={setLanguage} />
+        <LanguageSelect label={t('assistant.explanationsIn')} value={language} onChange={setLanguage} />
         <TextInput value={text} onChange={setText} placeholder={SAMPLE} />
-        <SubmitRow busy={state.busy} disabled={text.trim().length < 2} label="Find medical information" onSample={() => setText(SAMPLE)} />
+        <SubmitRow busy={state.busy} disabled={text.trim().length < 2} label={t('assistant.extractButton')} onSample={() => setText(SAMPLE)} />
       </form>
       <Alert type="error">{state.error}</Alert>
-      {state.busy && <Spinner label="Reading the text…" />}
+      {state.busy && <Spinner label={t('assistant.reading')} />}
       {r && (
         <>
           {r.summary && <Alert type="info">{r.summary}</Alert>}
@@ -157,44 +158,42 @@ function SymptomPanel({ language, setLanguage }) {
   }
   return (
     <div className="space-y-5">
-      <Alert type="warning">
-        If someone has chest pain, trouble breathing, fainting, fits, heavy bleeding or sudden weakness, do not wait: call 108 now.
-      </Alert>
+      <Alert type="warning">{t('assistant.emergencyWarning')}</Alert>
       <form className="card space-y-4" onSubmit={submit}>
-        <Field label="Describe the symptoms">
+        <Field label={t('assistant.describeSymptoms')}>
           <textarea className="input min-h-28" value={form.symptoms} onChange={set('symptoms')} maxLength={2000}
-            placeholder="e.g. Fever with body pain and headache since 3 days, no appetite" />
+            placeholder={t('assistant.symptomsPlaceholder')} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-4">
-          <Field label="Age (optional)"><input className="input" type="number" min="0" max="120" value={form.age} onChange={set('age')} /></Field>
-          <Field label="Gender (optional)">
+          <Field label={t('assistant.age')}><input className="input" type="number" min="0" max="120" value={form.age} onChange={set('age')} /></Field>
+          <Field label={t('assistant.gender')}>
             <select className="input" value={form.gender} onChange={set('gender')}>
-              <option value="">—</option><option>Female</option><option>Male</option><option>Other</option>
+              <option value="">—</option><option value="Female">{t('assistant.female')}</option><option value="Male">{t('assistant.male')}</option><option value="Other">{t('assistant.other')}</option>
             </select>
           </Field>
-          <Field label="For how long"><input className="input" value={form.duration} onChange={set('duration')} placeholder="3 days" /></Field>
-          <LanguageSelect label="Answer in" value={language} onChange={setLanguage} />
+          <Field label={t('assistant.forHowLong')}><input className="input" value={form.duration} onChange={set('duration')} placeholder={t('assistant.durationPlaceholder')} /></Field>
+          <LanguageSelect label={t('assistant.answerIn')} value={language} onChange={setLanguage} />
         </div>
-        <SubmitRow busy={state.busy} disabled={form.symptoms.trim().length < 3} label="Get guidance" />
+        <SubmitRow busy={state.busy} disabled={form.symptoms.trim().length < 3} label={t('assistant.guidanceButton')} />
       </form>
       <Alert type="error">{state.error}</Alert>
-      {state.busy && <Spinner label="Looking at the symptoms…" />}
+      {state.busy && <Spinner label={t('assistant.lookingAtSymptoms')} />}
       {r && (
         <>
           <UrgencyBanner urgency={r.urgency} reason={r.urgency_reason} />
           <ResultActions language={r._language || language} text={[r.summary, ...r.self_care, ...r.see_doctor_if].join(NL)} />
-          <Section icon={Sparkles} title="Summary"><p className="leading-relaxed">{r.summary}</p></Section>
-          <WarningSigns items={r.emergency_signs} title="Go to hospital at once if" />
+          <Section icon={Sparkles} title={t('assistant.summary')}><p className="leading-relaxed">{r.summary}</p></Section>
+          <WarningSigns items={r.emergency_signs} title={t('assistant.hospitalIf')} />
           {r.possible_causes.length > 0 && (
-            <Section icon={Stethoscope} title="Possible causes to discuss with a doctor">
+            <Section icon={Stethoscope} title={t('assistant.possibleCauses')}>
               <ul className="space-y-2">{r.possible_causes.map((c, i) => (
                 <li key={i}><span className="font-semibold">{c.name}</span><span className="text-slate-600"> — {c.explanation}</span></li>
               ))}</ul>
             </Section>
           )}
-          <Section icon={HeartPulse} title="Care at home"><BulletList items={r.self_care} /></Section>
-          <Section icon={Stethoscope} title="See a doctor if"><BulletList items={r.see_doctor_if} /></Section>
-          <Section icon={ShieldCheck} title="Prevention"><BulletList items={r.prevention} /></Section>
+          <Section icon={HeartPulse} title={t('assistant.careAtHome')}><BulletList items={r.self_care} /></Section>
+          <Section icon={Stethoscope} title={t('assistant.seeDoctorIf')}><BulletList items={r.see_doctor_if} /></Section>
+          <Section icon={ShieldCheck} title={t('assistant.prevention')}><BulletList items={r.prevention} /></Section>
           <RelatedContent items={r.related_content} />
           <Alert type="info">{r.disclaimer}</Alert>
         </>
@@ -206,8 +205,8 @@ function SymptomPanel({ language, setLanguage }) {
 function SubmitRow({ busy, disabled, label, onSample }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button className="btn-primary" disabled={busy || disabled}><Sparkles className="h-4 w-4" />{busy ? 'Working…' : label}</button>
-      {onSample && <button type="button" className="btn-ghost text-sm" onClick={onSample}>Use an example</button>}
+      <button className="btn-primary" disabled={busy || disabled}><Sparkles className="h-4 w-4" />{busy ? t('assistant.working') : label}</button>
+      {onSample && <button type="button" className="btn-ghost text-sm" onClick={onSample}>{t('assistant.useExample')}</button>}
     </div>
   )
 }
@@ -223,14 +222,14 @@ export default function Assistant() {
   const Panel = { translate: TranslatePanel, simplify: SimplifyPanel, extract: ExtractPanel, symptoms: SymptomPanel }[tab]
   return (
     <div className="space-y-6">
-      <PageHeader title="AI Health Assistant"
-        subtitle="Translate prescriptions and instructions, understand medical words, and learn about symptoms in your language." />
+      <PageHeader title={t('assistant.title')}
+        subtitle={t('assistant.subtitle')} />
       <AiStatusNotice status={status} />
       <div className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1">
         {TABS.map(([key, label, Icon]) => (
           <button key={key} onClick={() => setParams({ tab: key })}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${tab === key ? 'bg-white text-brand-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>
-            <Icon className="h-4 w-4" /><span>{label}</span>
+            className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${tab === key ? 'bg-surface text-brand-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>
+            <Icon className="h-4 w-4" /><span>{t(label)}</span>
           </button>
         ))}
       </div>

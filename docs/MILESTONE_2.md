@@ -101,3 +101,18 @@ about this, get their consent, and check your data-processing agreement and rete
 - the API key never appearing in logs
 
 The full suite has 88 tests.
+
+## User interface: designed for rural patients
+
+- **Picture medicine chart** (`frontend/src/components/PillChart.jsx`). For every medicine the AI also returns a
+  structured schedule (`form`, `pattern`, `morning`, `afternoon`, `night`, `food`, `as_needed`, `duration_days`).
+  A deterministic safety net (`fill_schedules` in `ai_service.py`) fills empty slots from the written pattern
+  (1-0-1, OD, BD, TDS, HS, SOS). The chart draws each medicine's tablets, capsules or syrup in Morning / Afternoon /
+  Night columns with before/after-food and number-of-days badges, and prints on its own as a pill card.
+- **Whole interface in six languages.** Every screen (except the admin console) uses `t()` from
+  `frontend/src/i18n`. English source text is in `src/i18n/en/*.json`; translations in `src/i18n/locales/` are
+  generated with `python -m scripts.translate_ui` (only new strings are translated; placeholders are checked).
+  The interface language and the AI language are one setting, saved to the user's profile.
+- **Visual identity** "Neem & Marigold": indigo + marigold on warm paper, the Baloo font family (one matching design for
+  Latin, Devanagari, Telugu, Tamil, Kannada and Malayalam), dark mode and a large-text mode, both one tap away in the
+  header. Printouts always use the light theme.

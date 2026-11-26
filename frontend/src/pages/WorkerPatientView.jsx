@@ -9,6 +9,7 @@ import { Alert, EmptyState, PageHeader, Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useAsync } from '../hooks/useAsync'
 import { patientApi } from '../services/api'
+import { t } from '../i18n'
 
 export default function WorkerPatientView() {
   const { patientId } = useParams()
@@ -21,23 +22,23 @@ export default function WorkerPatientView() {
   if (history.error) {
     return (
       <div className="space-y-4">
-        <Link to="/worker" className="btn-ghost"><ArrowLeft className="h-4 w-4" />Back</Link>
+        <Link to="/worker" className="btn-ghost"><ArrowLeft className="h-4 w-4" />{t('worker.patient.back')}</Link>
         <Alert type="error">{history.error}</Alert>
       </div>
     )
   }
 
-  const tabs = [['history', 'Medical history'], ['documents', 'Documents'], ['add', 'Add record / upload']]
+  const tabs = [['history', t('worker.patient.tab.history')], ['documents', t('worker.patient.tab.documents')], ['add', t('worker.patient.tab.add')]]
 
   return (
     <div className="space-y-6">
-      <Link to="/worker" className="btn-ghost -ml-3"><ArrowLeft className="h-4 w-4" />All patients</Link>
-      <PageHeader title={history.data?.patient_name || 'Patient'} subtitle="You are viewing records this patient has authorised you to access. Access is logged." />
+      <Link to="/worker" className="btn-ghost -ml-3"><ArrowLeft className="h-4 w-4" />{t('worker.patient.allPatients')}</Link>
+      <PageHeader title={history.data?.patient_name || t('worker.patient.fallbackName')} subtitle={t('worker.patient.subtitle')} />
 
       <div className="flex gap-1 rounded-2xl bg-slate-100 p-1">
         {tabs.map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === key ? 'bg-white text-brand-800 shadow-sm' : 'text-slate-600'}`}>
+            className={`flex-1 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === key ? 'bg-surface text-brand-800 shadow-sm' : 'text-slate-600'}`}>
             {label}
           </button>
         ))}
@@ -46,7 +47,7 @@ export default function WorkerPatientView() {
       {tab === 'history' && (history.loading ? <Spinner /> : <HistoryTimeline entries={history.data.entries} />)}
 
       {tab === 'documents' && (docs.loading ? <Spinner /> : docs.error ? <Alert type="error">{docs.error}</Alert> : docs.data.items.length === 0 ? (
-        <EmptyState icon={FileText} title="No documents" />
+        <EmptyState icon={FileText} title={t('worker.patient.noDocuments')} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {docs.data.items.map((d) => (

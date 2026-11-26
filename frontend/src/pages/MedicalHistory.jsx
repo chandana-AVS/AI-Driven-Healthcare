@@ -3,6 +3,7 @@ import HistoryTimeline from '../components/HistoryTimeline'
 import { Alert, PageHeader, Spinner } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
 import { patientApi } from '../services/api'
+import { t } from '../i18n'
 
 export default function MedicalHistory() {
   const history = useAsync(() => patientApi.history(), [])
@@ -15,13 +16,13 @@ export default function MedicalHistory() {
   return (
     <div>
       <PageHeader
-        title="Medical History"
-        subtitle="All your documents and healthcare records, newest first."
+        title={t('history.title')}
+        subtitle={t('history.subtitle')}
         actions={
-          <select className="input w-auto" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Filter history">
-            <option value="ALL">Everything</option>
-            <option value="DOCUMENT">Documents only</option>
-            <option value="RECORD">Records only</option>
+          <select className="input w-auto" value={kind} onChange={(e) => setKind(e.target.value)} aria-label={t('history.filter.label')}>
+            <option value="ALL">{t('history.filter.all')}</option>
+            <option value="DOCUMENT">{t('history.filter.documents')}</option>
+            <option value="RECORD">{t('history.filter.records')}</option>
           </select>
         }
       />

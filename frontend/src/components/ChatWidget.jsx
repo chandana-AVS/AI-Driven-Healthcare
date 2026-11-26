@@ -1,0 +1,209 @@
+import { BookOpen, Loader2, LogIn, MessageCircleHeart, PhoneCall, RotateCcw, Send, UserPlus, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { usePreferences } from '../context/PreferencesContext'
+import { useSessionState } from '../hooks/useSessionState'
+import { t } from '../i18n'
+import { aiApi, errorMessage } from '../services/api'
+
+/** Any page can open the chat, e.g. a button on the homepage: window.dispatchEvent(new Event(OPEN_CHAT_EVENT)). */
+export const OPEN_CHAT_EVENT = 'open-health-chat'
+export const openChat = () => window.dispatchEvent(new Event(OPEN_CHAT_EVENT))
+
+const STARTERS = ['chat.starter.fever', 'chat.starter.medicine', 'chat.starter.diet', 'chat.starter.upload']
+const HISTORY_SENT = 20 // recent messages sent with each question (the server uses the last 12)
+
+/**
+ * Floating health-helper chatbot shown on every page. Signed-out visitors are asked to log in first,
+ * because every answer is an OpenAI call that counts against the user's daily AI limit.
+ */
+export default function ChatWidget() {
+  const { user } = useAuth()
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    const onOpen = () => setOpen(true)
+    window.addEventListener(OPEN_CHAT_EVENT, onOpen)
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpen)
+  }, [])
+
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  if (user?.role === 'ADMIN') return null
+
+  return (
+    <>
+      {open && (
+        <section role="dialog" aria-label={t('chat.title')}
+          className="fixed inset-x-2 bottom-2 z-40 flex h-[min(38rem,calc(100dvh-1rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-surface shadow-2xl sm:inset-x-auto sm:bottom-24 sm:right-6 sm:h-[min(38rem,calc(100dvh-8rem))] sm:w-[25rem]">
+          <header className="flex items-center gap-3 bg-[#1f2766] px-4 py-3 text-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fbb829] text-[#2a1d05]">
+              <MessageCircleHeart className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate font-display text-base font-bold">{t('chat.title')}</h2>
+              <p className="truncate text-xs text-[#d8dcff]">{t('chat.subtitle')}</p>
+            </div>
+            <button type="button" onClick={() => setOpen(false)} aria-label={t('chat.close')}
+              className="rounded-full p-1.5 text-[#d8dcff] hover:bg-white/10 hover:text-white">
+              <X className="h-5 w-5" />
+            </button>
+          </header>
+          {user ? <ChatBody user={user} /> : <SignedOut onNavigate={() => setOpen(false)} />}
+        </section>
+      )}
+
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
+        aria-label={open ? t('chat.close') : t('chat.open')}
+        className={`fixed bottom-4 right-4 z-40 items-center gap-2 rounded-full bg-[#fbb829] px-4 py-3.5 font-semibold text-[#2a1d05] shadow-xl ring-4 ring-white/60 transition hover:bg-[#ffcf5c] focus:outline-none focus-visible:ring-brand-500 sm:bottom-6 sm:right-6 ${open ? 'hidden sm:flex' : 'flex'}`}>
+        {open ? <X className="h-6 w-6" /> : <MessageCircleHeart className="h-6 w-6" />}
+        <span className="hidden sm:inline">{open ? t('chat.close') : t('chat.open')}</span>
+      </button>
+    </>
+  )
+}
+
+function SignedOut({ onNavigate }) {
+  return (
+    <div className="flex flex-1 flex-col justify-center gap-4 p-6 text-center">
+      <MessageCircleHeart className="mx-auto h-12 w-12 text-brand-600" />
+      <p className="text-lg font-semibold text-slate-800">{t('chat.signedOutTitle')}</p>
+      <p className="text-sm text-slate-600">{t('chat.signedOutText')}</p>
+      <div className="flex flex-col gap-2">
+        <Link to="/login" onClick={onNavigate} className="btn-primary"><LogIn className="h-4 w-4" />{t('chat.login')}</Link>
+        <Link to="/register?role=patient" onClick={onNavigate} className="btn-secondary"><UserPlus className="h-4 w-4" />{t('chat.register')}</Link>
+      </div>
+    </div>
+  )
+}
+
+function ChatBody({ user }) {
+  const { language } = usePreferences()
+  const [messages, setMessages] = useSessionState(`${user.id}:chat:messages`, [])
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const listRef = useRef(null)
+  const inputRef = useRef(null)
+
+  useEffect(() => { inputRef.current?.focus() }, [])
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
+  }, [messages, busy])
+
+  const send = async (text) => {
+    const question = text.trim()
+    if (!question || busy) return
+    const next = [...messages, { role: 'user', content: question }]
+    setMessages(next)
+    setDraft('')
+    setError('')
+    setBusy(true)
+    try {
+      const { data } = await aiApi.chat({
+        language,
+        messages: next.slice(-HISTORY_SENT).map(({ role, content }) => ({ role, content: content.slice(0, 4000) })),
+      })
+      setMessages([...next, {
+        role: 'assistant', content: data.reply, emergency: data.is_emergency,
+        suggestions: data.suggestions, related: data.related_content,
+      }])
+    } catch (err) {
+      setMessages(messages) // drop the unanswered question and give it back to the user to retry
+      setDraft(question)
+      setError(errorMessage(err, t('chat.failed')))
+    } finally {
+      setBusy(false)
+      inputRef.current?.focus()
+    }
+  }
+
+  const last = messages[messages.length - 1]
+  const chips = messages.length === 0 ? STARTERS.map((k) => t(k)) : (!busy && last?.role === 'assistant' && last.suggestions) || []
+
+  return (
+    <>
+      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
+        <Bubble role="assistant">{t('chat.welcome', { name: user.full_name.split(' ')[0] })}</Bubble>
+        {messages.map((m, i) => (
+          <div key={i} className="space-y-2">
+            {m.emergency && (
+              <a href="tel:108" className="flex items-center gap-2 rounded-2xl bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-500">
+                <PhoneCall className="h-4 w-4 shrink-0" />{t('chat.emergency')}
+              </a>
+            )}
+            <Bubble role={m.role}>{m.content}</Bubble>
+            {m.related?.length > 0 && (
+              <ul className="ml-1 space-y-1 text-sm">
+                {m.related.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/health-info?open=${c.id}`} className="inline-flex items-center gap-1.5 font-medium text-brand-700 hover:underline">
+                      <BookOpen className="h-3.5 w-3.5" />{c.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+        {busy && (
+          <div className="flex items-center gap-2 text-sm text-slate-500" role="status">
+            <Loader2 className="h-4 w-4 animate-spin" />{t('chat.thinking')}
+          </div>
+        )}
+        {error && <p className="rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{error}</p>}
+        {chips.length > 0 && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {chips.map((chip) => (
+              <button key={chip} type="button" onClick={() => send(chip)}
+                className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-left text-sm text-brand-800 hover:border-brand-500">
+                {chip}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <form className="border-t border-slate-200 p-3" onSubmit={(e) => { e.preventDefault(); send(draft) }}>
+        <div className="flex items-end gap-2">
+          <textarea ref={inputRef} rows={1} value={draft} maxLength={2000} disabled={busy}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(draft) } }}
+            placeholder={t('chat.placeholder')} aria-label={t('chat.placeholder')}
+            className="input max-h-32 min-h-11 flex-1 resize-none" />
+          <button type="submit" disabled={busy || !draft.trim()} aria-label={t('chat.send')} className="btn-primary h-11 w-11 shrink-0 p-0">
+            <Send className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span>{t('chat.disclaimer')}</span>
+          {messages.length > 0 && (
+            <button type="button" onClick={() => { setMessages([]); setError('') }} disabled={busy}
+              className="inline-flex shrink-0 items-center gap-1 font-semibold hover:text-slate-800">
+              <RotateCcw className="h-3 w-3" />{t('chat.clear')}
+            </button>
+          )}
+        </div>
+      </form>
+    </>
+  )
+}
+
+function Bubble({ role, children }) {
+  const mine = role === 'user'
+  return (
+    <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+      <p className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${mine
+        ? 'rounded-br-md bg-primary text-white'
+        : 'rounded-bl-md bg-slate-100 text-slate-800'}`}>
+        {children}
+      </p>
+    </div>
+  )
+}

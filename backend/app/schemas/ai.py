@@ -30,6 +30,21 @@ class Medication(BaseModel):
     purpose: str = Field(description="What the medicine is for, in plain target-language words; empty if not stated or not clear")
     confidence: Literal["high", "medium", "low"] = Field(
         default="high", description="How sure you are of the medicine name and dose reading (handwriting)")
+    # Structured schedule for the picture medicine chart. Defaults keep analyses saved before this existed valid.
+    form: Literal["tablet", "capsule", "syrup", "injection", "ointment", "drops", "inhaler", "powder", "other"] = Field(
+        default="other", description="Kind of medicine: Tab/T. = tablet, Cap = capsule, Syp/Syr = syrup, gel/paint/cream = ointment")
+    pattern: str = Field(default="", description=(
+        "The dose pattern exactly as written in the source, e.g. '1-0-1', '1-0-0', 'BD', 'TDS', 'OD', 'HS', 'SOS'; empty if none"))
+    morning: str = Field(default="", description=(
+        "Amount taken in the morning in digits/units, e.g. '1', '½', '5 ml', '2 drops'; empty if none. "
+        "From patterns: 1-0-1 -> morning '1', afternoon '', night '1'. OD -> morning '1' unless night/HS is written. "
+        "BD -> morning and night. TDS -> morning, afternoon and night. HS -> night only."))
+    afternoon: str = Field(default="", description="Amount taken in the afternoon (middle number of 1-0-1); empty if none")
+    night: str = Field(default="", description="Amount taken at night (last number of 1-0-1); empty if none")
+    food: Literal["before", "after", "with", "empty_stomach", ""] = Field(
+        default="", description="Relation to food: AC/before meals = before, PC/after meals = after; empty if not stated")
+    as_needed: bool = Field(default=False, description="True for SOS / only when needed (e.g. for fever or pain)")
+    duration_days: int = Field(default=0, description="Number of days to take it (1 week = 7, 1 month = 30); 0 if not stated")
 
 
 class LabTest(BaseModel):
@@ -113,6 +128,15 @@ class ContentTranslation(BaseModel):
     body: str
 
 
+class ChatReply(BaseModel):
+    # First field on purpose: the model settles the language before it writes the reply.
+    reply_language: Literal["en", "te", "hi", "ta", "kn", "ml"] = Field(
+        description="Language code of the reply, chosen by the language rule in the final instruction")
+    reply: str = Field(description="The answer in the requested language: short, warm, plain sentences, no markdown")
+    is_emergency: bool = Field(description="True when the user describes danger signs that need a hospital or 108 now")
+    suggestions: list[str] = Field(description="2-3 short follow-up questions the user might tap next, in the same language")
+
+
 # ----------------------------------------------------------------------------- API requests
 class _LangMixin(BaseModel):
     @field_validator("target_language", "language", check_fields=False)
@@ -149,6 +173,28 @@ class SymptomRequest(_LangMixin):
     duration: Optional[str] = Field(default=None, max_length=100)
 
 
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class ChatRequest(_LangMixin):
+    """The whole (recent) conversation is sent each time; the server keeps no chat state."""
+    model_config = ConfigDict(extra="forbid")
+    messages: list[ChatMessage] = Field(min_length=1, max_length=30)
+    language: str = "en"
+
+    @field_validator("messages")
+    @classmethod
+    def _last_is_user(cls, v):
+        if v[-1].role != "user" or len(v[-1].content.strip()) < 1:
+            raise ValueError("The last message must be the user's question")
+        if len(v[-1].content) > 2000:
+            raise ValueError("Please keep your message under 2000 characters")
+        return v
+
+
 class AnalysisRequest(_LangMixin):
     model_config = ConfigDict(extra="forbid")
     language: str
@@ -176,6 +222,10 @@ class RelatedContent(BaseModel):
 class SymptomResponse(SymptomGuidance):
     related_content: list[RelatedContent]
     disclaimer: str
+
+
+class ChatResponse(ChatReply):
+    related_content: list[RelatedContent]
 
 
 class AIStatus(BaseModel):

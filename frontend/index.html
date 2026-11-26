@@ -4,7 +4,21 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#2f3a9a" />
     <title>Rural Health Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Baloo has a matching design for every script we support: Latin + Hindi (Baloo 2), Telugu (Tammudu),
+         Tamil (Thambi), Kannada (Tamma), Malayalam (Chettan). Browsers only download the scripts a page uses. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Caveat:wght@600&family=Baloo+Chettan+2:wght@500;600;700&family=Baloo+Tamma+2:wght@500;600;700&family=Baloo+Tammudu+2:wght@500;600;700&family=Baloo+Thambi+2:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" />
+    <script>
+      // Apply saved theme / text size before first paint (no flash of the wrong theme).
+      try {
+        var th = localStorage.getItem('pref-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = th;
+        document.documentElement.dataset.text = localStorage.getItem('pref-text') || 'normal';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

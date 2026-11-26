@@ -1,9 +1,11 @@
 import { AlertCircle, CheckCircle2, Info, Loader2 } from 'lucide-react'
+import { t } from '../i18n'
+import { labelFor } from '../utils/constants'
 
-export function Spinner({ label = 'Loading…', className = '' }) {
+export function Spinner({ label, className = '' }) {
   return (
     <div className={`flex items-center justify-center gap-2 py-10 text-slate-500 ${className}`} role="status">
-      <Loader2 className="h-5 w-5 animate-spin" /> <span>{label}</span>
+      <Loader2 className="h-5 w-5 animate-spin" /> <span>{label || t('ui.loading')}</span>
     </div>
   )
 }
@@ -46,7 +48,7 @@ export const STATUS_COLOR = {
 }
 
 export function StatusBadge({ status }) {
-  return <Badge color={STATUS_COLOR[status] || 'gray'}>{status?.replaceAll('_', ' ')}</Badge>
+  return <Badge color={STATUS_COLOR[status] || 'gray'}>{labelFor(status)}</Badge>
 }
 
 export function StatCard({ icon: Icon, label, value, tone = 'brand' }) {
@@ -67,7 +69,7 @@ export function StatCard({ icon: Icon, label, value, tone = 'brand' }) {
 
 export function EmptyState({ icon: Icon, title, children }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+    <div className="flex flex-col items-center rounded-3xl border border-dashed border-slate-300 bg-surface px-6 py-10 text-center">
       {Icon && <Icon className="mb-3 h-10 w-10 text-slate-300" />}
       <div className="font-semibold text-slate-700">{title}</div>
       {children && <div className="mt-1 text-sm text-slate-500">{children}</div>}
@@ -99,10 +101,5 @@ export function Field({ label, error, children, hint }) {
 }
 
 export function MedicalDisclaimer() {
-  return (
-    <p className="text-xs text-slate-500">
-      This information is for general health education and does not replace advice from a qualified
-      healthcare professional. In an emergency, contact your nearest health centre immediately.
-    </p>
-  )
+  return <p className="text-xs text-slate-500">{t('ui.medicalDisclaimer')}</p>
 }

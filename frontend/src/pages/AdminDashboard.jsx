@@ -10,7 +10,7 @@ const TABS = [['overview', 'Overview'], ['users', 'Users'], ['content', 'Content
 
 function Table({ head, children }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-surface">
       <table className="min-w-full text-sm">
         <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
           <tr>{head.map((h) => <th key={h} className="whitespace-nowrap px-4 py-3">{h}</th>)}</tr>
@@ -371,7 +371,7 @@ function AdminConsole() {
       <div className="flex gap-1 overflow-x-auto rounded-2xl bg-slate-100 p-1">
         {TABS.map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === key ? 'bg-white text-brand-800 shadow-sm' : 'text-slate-600'}`}>
+            className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === key ? 'bg-surface text-brand-800 shadow-sm' : 'text-slate-600'}`}>
             {label}{key === 'overview' && pendingTotal > 0 && <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-xs text-white">{pendingTotal}</span>}
           </button>
         ))}

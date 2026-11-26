@@ -8,6 +8,8 @@ from app.dependencies import get_current_user
 from app.models import User
 from app.schemas.ai import (
     AIStatus,
+    ChatRequest,
+    ChatResponse,
     ExtractionResult,
     ExtractRequest,
     RelatedContent,
@@ -80,4 +82,23 @@ def symptoms(data: SymptomRequest, request: Request, user: User = Depends(get_cu
         related_content=[RelatedContent(id=i.id, title=i.title, content_type=i.content_type, language_code=i.language_code)
                          for i in related],
         disclaimer=DISCLAIMER,
+    )
+
+
+@router.post("/chat", response_model=ChatResponse)
+def chat(data: ChatRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Health helper chatbot. Send the recent conversation; the reply is in the requested language."""
+    _guard(db, user)
+    question = data.messages[-1].content
+    related = knowledge_service.find_related(db, question, data.language, limit=3)
+    result = ai_service.chat_reply(
+        [(m.role, m.content) for m in data.messages[-12:]], data.language,
+        knowledge=[(item.title, item.body) for item in related],
+    )
+    log_event(db, action="AI_CHAT", resource_type="AI", actor=user, request=request,
+              details=f"{data.language} emergency={result.is_emergency}")
+    return ChatResponse(
+        **result.model_dump(),
+        related_content=[RelatedContent(id=i.id, title=i.title, content_type=i.content_type, language_code=i.language_code)
+                         for i in related],
     )

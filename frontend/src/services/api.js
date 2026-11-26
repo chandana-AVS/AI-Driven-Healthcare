@@ -158,6 +158,7 @@ export const aiApi = {
   simplify: (data) => api.post('/ai/simplify', data, { timeout: AI_TIMEOUT }),
   extract: (data) => api.post('/ai/extract', data, { timeout: AI_TIMEOUT }),
   symptoms: (data) => api.post('/ai/symptoms', data, { timeout: AI_TIMEOUT }),
+  chat: (data) => api.post('/ai/chat', data, { timeout: AI_TIMEOUT }),
   analyzeDocument: (id, language, force = false) => api.post(`/documents/${id}/analysis`, { language, force }),
   documentAnalysis: (id, language) => api.get(`/documents/${id}/analysis`, { params: { language } }),
   documentAnalyses: (id) => api.get(`/documents/${id}/analyses`),

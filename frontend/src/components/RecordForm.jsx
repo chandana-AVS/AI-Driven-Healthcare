@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { errorMessage } from '../services/api'
 import { RECORD_TYPES, labelFor, today } from '../utils/constants'
 import { Alert, Field } from './ui'
+import { t } from '../i18n'
 
 export default function RecordForm({ onSubmit, documents = [] }) {
   const empty = { record_type: 'CONSULTATION', title: '', description: '', record_date: today(), document_id: '' }
@@ -13,7 +14,7 @@ export default function RecordForm({ onSubmit, documents = [] }) {
 
   const submit = async (e) => {
     e.preventDefault()
-    if (form.title.trim().length < 2) return setError('Please enter a title.')
+    if (form.title.trim().length < 2) return setError(t('recordForm.error.title'))
     setBusy(true); setError('')
     try {
       await onSubmit({ ...form, title: form.title.trim(), description: form.description.trim() || null, document_id: form.document_id || null })
@@ -27,33 +28,33 @@ export default function RecordForm({ onSubmit, documents = [] }) {
 
   return (
     <form onSubmit={submit} className="card space-y-4">
-      <h2 className="text-lg font-semibold">Add healthcare record</h2>
+      <h2 className="text-lg font-semibold">{t('recordForm.title')}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Record type">
+        <Field label={t('recordForm.recordType')}>
           <select className="input" value={form.record_type} onChange={set('record_type')}>
-            {RECORD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            {RECORD_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
           </select>
         </Field>
-        <Field label="Date">
+        <Field label={t('recordForm.date')}>
           <input type="date" className="input" max={today()} value={form.record_date} onChange={set('record_date')} required />
         </Field>
       </div>
-      <Field label="Title">
-        <input className="input" value={form.title} onChange={set('title')} maxLength={255} placeholder="e.g. Blood pressure check" required />
+      <Field label={t('recordForm.titleLabel')}>
+        <input className="input" value={form.title} onChange={set('title')} maxLength={255} placeholder={t('recordForm.titlePlaceholder')} required />
       </Field>
-      <Field label="Notes">
+      <Field label={t('recordForm.notes')}>
         <textarea className="input min-h-24" value={form.description} onChange={set('description')} maxLength={10000} />
       </Field>
       {documents.length > 0 && (
-        <Field label="Link a document (optional)">
+        <Field label={t('recordForm.linkDocument')}>
           <select className="input" value={form.document_id} onChange={set('document_id')}>
-            <option value="">— None —</option>
+            <option value="">{t('recordForm.none')}</option>
             {documents.map((d) => <option key={d.id} value={d.id}>{d.document_name} ({labelFor(d.document_type)})</option>)}
           </select>
         </Field>
       )}
       <Alert type="error">{error}</Alert>
-      <button className="btn-primary" disabled={busy}><Plus className="h-4 w-4" />{busy ? 'Saving…' : 'Save record'}</button>
+      <button className="btn-primary" disabled={busy}><Plus className="h-4 w-4" />{busy ? t('recordForm.saving') : t('recordForm.submit')}</button>
     </form>
   )
 }

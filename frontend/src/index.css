@@ -1,37 +1,133 @@
 @import "tailwindcss";
 
+/*
+ * Visual identity: "Neem & Marigold".
+ * Deep indigo ink (trust, like a doctor's pen) + marigold (warmth, Indian festive colour) on warm cream paper.
+ * Every colour is a CSS variable, so dark mode only has to redefine the variables (see [data-theme="dark"]).
+ */
 @theme {
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-200: #99f6e4;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
-  --font-sans: "Inter", "Noto Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
+  --color-brand-50: #eef1ff;
+  --color-brand-100: #dfe4ff;
+  --color-brand-200: #c3cbfb;
+  --color-brand-300: #9ba7f0;
+  --color-brand-500: #5262d4;
+  --color-brand-600: #3d4bbd;
+  --color-brand-700: #2f3a9a;
+  --color-brand-800: #252e7c;
+  --color-brand-900: #1b225c;
+
+  --color-marigold-50: #fff8e8;
+  --color-marigold-100: #ffedc2;
+  --color-marigold-300: #ffcf5c;
+  --color-marigold-400: #fbb829;
+  --color-marigold-500: #f29d0a;
+  --color-marigold-600: #d27e04;
+  --color-marigold-800: #7c4a07;
+
+  /* Warm "paper" neutrals instead of cold grey. */
+  --color-slate-50: #faf7f1;
+  --color-slate-100: #f3eee5;
+  --color-slate-200: #e7dfd1;
+  --color-slate-300: #d4c9b6;
+  --color-slate-400: #a99d89;
+  --color-slate-500: #7d7262;
+  --color-slate-600: #605648;
+  --color-slate-700: #4a4237;
+  --color-slate-800: #342e26;
+  --color-slate-900: #221e18;
+
+  --color-surface: #ffffff;
+  --color-primary: #2f3a9a;
+  --color-primary-hover: #252e7c;
+
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu", "Noto Sans Tamil", "Noto Sans Kannada",
+    "Noto Sans Malayalam", system-ui, sans-serif;
+  --font-hand: "Caveat", "Segoe Print", cursive;
+  --font-display: "Baloo 2", "Baloo Tammudu 2", "Baloo Thambi 2", "Baloo Tamma 2", "Baloo Chettan 2", "Noto Sans", sans-serif;
 }
 
+/* ---------------------------------------------------------------- dark mode: redefine the palette */
 @layer base {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-surface: #1d1a16;
+    --color-primary: #5b6ae0;
+    --color-primary-hover: #6f7cec;
+
+    --color-slate-50: #12100d;
+    --color-slate-100: #24201b;
+    --color-slate-200: #332e27;
+    --color-slate-300: #4a433a;
+    --color-slate-400: #7a7062;
+    --color-slate-500: #a09583;
+    --color-slate-600: #bfb4a3;
+    --color-slate-700: #d6cdbf;
+    --color-slate-800: #e8e1d5;
+    --color-slate-900: #f7f2ea;
+
+    --color-brand-50: #1c2150;
+    --color-brand-100: #252b66;
+    --color-brand-200: #36408a;
+    --color-brand-300: #5664b8;
+    --color-brand-500: #7f8df0;
+    --color-brand-600: #93a0f6;
+    --color-brand-700: #a9b4fb;
+    --color-brand-800: #c3cbfd;
+    --color-brand-900: #dde2ff;
+
+    --color-marigold-50: #2c2210;
+    --color-marigold-100: #3d2e12;
+    --color-marigold-800: #ffd98a;
+
+    --color-red-50: #331417;   --color-red-100: #4a1a1f;   --color-red-200: #6b2128;   --color-red-300: #8f2a33;
+    --color-red-700: #ffb3b3;  --color-red-800: #ffc9c9;   --color-red-900: #ffe0e0;
+    --color-emerald-50: #0f2a20; --color-emerald-100: #13382a; --color-emerald-200: #1c5540;
+    --color-emerald-700: #8ee6c0; --color-emerald-800: #a9f0d1; --color-emerald-900: #cbf7e3;
+    --color-amber-50: #2e2410; --color-amber-100: #403114; --color-amber-200: #5c4518;
+    --color-amber-700: #ffd27a; --color-amber-800: #ffdc96; --color-amber-900: #ffe9bd;
+    --color-sky-50: #0f2433; --color-sky-100: #133047; --color-sky-200: #1d4866;
+    --color-sky-700: #9fd8ff; --color-sky-800: #b9e3ff; --color-sky-900: #d7efff;
+    --color-violet-50: #221a3a; --color-violet-100: #2d2250; --color-violet-700: #cdb9ff;
+    --color-orange-50: #2e1c10; --color-orange-200: #5c3618; --color-orange-900: #ffd8b8;
+  }
+
+  /* Large text mode: everything is sized in rem, so one switch scales the whole app. */
+  :root[data-text="large"] { font-size: 118.75%; }
+
   html { @apply bg-slate-50 text-slate-800 antialiased; }
-  body { @apply min-h-screen; }
-  h1, h2, h3 { @apply text-slate-900; }
+  body {
+    @apply min-h-screen overflow-x-hidden;
+    /* Subtle rangoli-dot texture on the paper background. */
+    background-image: radial-gradient(color-mix(in srgb, var(--color-slate-300) 45%, transparent) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  h1, h2, h3 { @apply font-display text-slate-900; letter-spacing: -0.01em; }
+  h1 { @apply font-bold; }
   button { cursor: pointer; }
+  ::selection { background: var(--color-marigold-300); color: #221e18; }
 }
 
-@utility card { @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm; }
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60; }
-@utility btn-primary { @apply btn bg-brand-700 text-white hover:bg-brand-800; }
-@utility btn-secondary { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
-@utility btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+@utility card { @apply rounded-3xl border border-slate-200 bg-surface p-5 shadow-[0_1px_0_0_var(--color-slate-200),0_8px_24px_-12px_rgb(60_40_10/0.12)]; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-marigold-400 focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100; }
+@utility btn-primary { @apply btn bg-primary text-white shadow-[0_6px_16px_-8px_var(--color-primary)] hover:bg-primary-hover; }
+@utility btn-accent { @apply btn bg-marigold-400 text-[#2a1d05] hover:bg-marigold-300; }
+@utility btn-secondary { @apply btn border border-slate-300 bg-surface text-slate-700 hover:bg-slate-100; }
+@utility btn-danger { @apply btn bg-red-600 text-white hover:bg-red-500; }
 @utility btn-ghost { @apply btn text-slate-600 hover:bg-slate-100; }
-@utility input { @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-200; }
-@utility label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+@utility input { @apply w-full rounded-2xl border border-slate-300 bg-surface px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100; }
+@utility label { @apply mb-1.5 block text-sm font-semibold text-slate-700; }
 @utility badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
 
-/* Printing a translation: show only the page content. */
+/* Printing a translation or a pill card: show only the page content, always in light colours. */
 @media print {
   nav, header, footer, .no-print { display: none !important; }
   body { background: #fff !important; }
   .card { box-shadow: none !important; break-inside: avoid; }
+}
+
+/* "Print pill card": only the medicine chart goes on the paper. */
+@media print {
+  body.print-pillcard * { visibility: hidden; }
+  body.print-pillcard .pillcard, body.print-pillcard .pillcard * { visibility: visible; }
+  body.print-pillcard .pillcard { position: absolute; inset: 0 0 auto 0; border: 2px solid #2f3a9a; }
 }

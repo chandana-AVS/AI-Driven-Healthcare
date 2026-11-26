@@ -5,6 +5,7 @@ All model calls go through `run_structured`, which asks the OpenAI Responses API
 fakes, so they never call the API.
 """
 import base64
+import re
 import logging
 from datetime import timedelta
 from functools import lru_cache
@@ -22,6 +23,7 @@ from app.models.enums import LANGUAGE_NAMES, TextType
 from app.models.mixins import utcnow
 from app.utils.image_prep import prepare_image
 from app.schemas.ai import (
+    ChatReply,
     ContentTranslation,
     DocumentInsight,
     ExtractionResult,
@@ -158,7 +160,16 @@ Rules that always apply:
 - Write explanations in short, everyday sentences, the way a kind community health worker would speak. Explain any medical word you must use.
 - Write in the requested language using its own script. Keep medicine names in English letters; numbers as digits.
 - Do not tell the patient to stop, start or change any medicine; tell them to ask their doctor.
-- Use an empty string or empty list for anything that is not present."""
+- Use an empty string or empty list for anything that is not present.
+
+For every medicine ALWAYS fill the picture-chart fields (form, morning, afternoon, night, food, as_needed, duration_days):
+- Dose patterns: 1-0-1 -> morning "1", night "1"; 1-1-1 -> all three "1"; 0-0-1 -> night "1"; ½-0-½ -> morning "½", night "½".
+- OD / once a day -> morning "1" (night "1" instead if HS, bedtime or night is written).
+- BD / twice a day -> morning "1" and night "1". TDS / thrice a day -> morning, afternoon and night "1".
+- HS -> night only. For syrups or drops use the written amount, e.g. "5 ml" or "2 drops", in each slot.
+- SOS / when needed -> as_needed true and leave the three slots empty.
+- food: AC / before meals -> "before"; PC / after meals / after food -> "after"; empty if not written.
+- duration_days: "x 5 days" -> 5, "1 week" -> 7, "1 month" -> 30, "3 months" -> 90; 0 if not written."""
 
 TEXT_TYPE_HINTS = {
     TextType.PRESCRIPTION: "The text is a prescription. Keep every medicine with its dose, frequency, timing and duration.",
@@ -190,6 +201,38 @@ HANDWRITING_GUIDE = """How to read Indian handwritten prescriptions:
 - Never invent a dose, frequency or duration that is not written. If a number is unreadable, leave that field empty and list it as unclear."""
 
 
+_SLOT_PATTERN = re.compile(r"([0-9½¼]+)\s*[-–—]\s*([0-9½¼]+)\s*[-–—]\s*([0-9½¼]+)")
+_CODE_SLOTS = {  # standard prescription abbreviations -> (morning, afternoon, night)
+    "OD": (True, False, False), "QD": (True, False, False), "BD": (True, False, True), "BID": (True, False, True),
+    "TDS": (True, True, True), "TID": (True, True, True), "QID": (True, True, True), "HS": (False, False, True),
+}
+
+
+def fill_schedules(medications: list) -> None:
+    """Safety net for the picture chart: if the model left the time slots empty, derive them from the written pattern.
+
+    The AI is asked to fill the slots itself; this deterministic pass only fills gaps, never overrides its answer.
+    """
+    for med in medications:
+        pattern = (med.pattern or "").upper()
+        if "SOS" in pattern or "PRN" in pattern:
+            med.as_needed = True
+        if med.as_needed or med.morning or med.afternoon or med.night:
+            continue
+        amount = med.dosage if med.form in ("syrup", "drops") and med.dosage else "1"
+        match = _SLOT_PATTERN.search(pattern)
+        if match:
+            slots = [v if v not in ("0",) else "" for v in match.groups()]
+            if med.form in ("syrup", "drops") and med.dosage:
+                slots = [amount if v else "" for v in slots]
+            med.morning, med.afternoon, med.night = slots
+            continue
+        for code, (m, a, n) in _CODE_SLOTS.items():
+            if re.search(rf"\b{code}\b", pattern):
+                med.morning, med.afternoon, med.night = (amount if m else ""), (amount if a else ""), (amount if n else "")
+                break
+
+
 def analyze_document_file(content: bytes, mime_type: str, document_type: str, language: str) -> DocumentInsight:
     if mime_type == "application/pdf":
         data = base64.standard_b64encode(content).decode("ascii")
@@ -216,8 +259,10 @@ def analyze_document_file(content: bytes, mime_type: str, document_type: str, la
         "5. List danger signs that need urgent care only if the document mentions them or they clearly apply to its diagnoses.\n"
         "If the file is not a medical document, set is_medical_document to false and leave the medical fields empty."
     )
-    return run_structured(BASE_RULES + "\n\n" + HANDWRITING_GUIDE, [*file_blocks, {"type": "text", "text": task}],
-                          DocumentInsight, model=settings.AI_VISION_MODEL, temperature=0)
+    insight = run_structured(BASE_RULES + "\n\n" + HANDWRITING_GUIDE, [*file_blocks, {"type": "text", "text": task}],
+                             DocumentInsight, model=settings.AI_VISION_MODEL, temperature=0)
+    fill_schedules(insight.entities.medications)
+    return insight
 
 
 def translate_text(text: str, target_language: str, text_type: TextType) -> TranslationResult:
@@ -246,7 +291,9 @@ def extract_entities(text: str, language: str) -> ExtractionResult:
             "- Write frequency and timing in plain words (e.g. BD -> twice a day, PC -> after food, SOS -> only when needed), "
             "and expand abbreviated disease names (e.g. T2DM -> Type 2 diabetes).\n"
             "- Every advice line (diet, fluids, things to avoid, tests to repeat, when to return) is a separate instruction.")
-    return run_structured(BASE_RULES, [{"type": "text", "text": task}, _text_block("medical_text", text)], ExtractionResult)
+    result = run_structured(BASE_RULES, [{"type": "text", "text": task}, _text_block("medical_text", text)], ExtractionResult)
+    fill_schedules(result.entities.medications)
+    return result
 
 
 SYMPTOM_RULES = BASE_RULES + """
@@ -286,3 +333,100 @@ def translate_content(title: str, body: str, target_language: str) -> ContentTra
             raise
         logger.warning("Retrying translation of '%s' into %s", title[:60], target_language)
         return run_structured(BASE_RULES, content, ContentTranslation, max_tokens=limit, temperature=0)
+
+
+# ----------------------------------------------------------------------------- chatbot
+CHAT_RULES = """You are the friendly health helper chatbot of "Rural Health Assistant", a healthcare app for rural communities in India.
+You talk with patients, families, ASHA workers and nurses who may have little schooling and no medical training.
+
+How to answer:
+- Reply in the language chosen by the final instruction, written in that language's own script (Devanagari for Hindi,
+  Telugu script for Telugu, and so on). Medicine names and codes like BD may stay in English letters.
+- Speak the way a kind community health worker does: short, warm,
+  everyday sentences. Usually 2-6 sentences; use simple numbered or dashed lines only when listing steps. No markdown.
+- Give general health awareness: what symptoms may mean, hygiene, nutrition, pregnancy and child care, vaccination,
+  common illnesses, how to take medicines as the doctor wrote, and how to use this app (upload a prescription photo
+  in Documents, see it explained and as a picture medicine chart, translate text in the AI Assistant, keep medical
+  history, share records with a care team).
+- You are not a doctor. Never diagnose, and never name prescription medicines or doses for the user to take.
+  Never tell anyone to stop, start or change a medicine; tell them to ask their doctor. Safe self-care (rest,
+  fluids, ORS, hygiene) is fine.
+- Danger signs (chest pain, trouble breathing, fainting, fits, confusion, heavy bleeding, stroke signs, very high
+  fever in a baby, severe dehydration, pregnancy with bleeding or severe pain, thoughts of self-harm): set
+  is_emergency true and start the reply by telling them to call 108 or go to the nearest hospital now.
+- Prefer facts from the knowledge base articles provided, when they are relevant.
+- Politely steer off-topic questions back to health. If you are unsure, say so and suggest seeing a health worker.
+- suggestions: 2-3 short follow-up questions the user may want to ask next. Write them in the SAME language and
+  script as the reply (never English unless the requested language is English).
+
+Prescription codes, explained exactly (the three numbers are morning-afternoon-night tablets; count only the non-zero ones):
+- 1-0-1 = 2 times a day: 1 in the morning, none in the afternoon, 1 at night. 1-1-1 = 3 times a day. 1-0-0 = once, morning.
+  0-0-1 = once, night. ½-0-½ = half a tablet morning and night.
+- OD = once a day. BD = twice a day (morning and night). TDS = three times a day. QID = four times a day.
+  HS = at bedtime. SOS = only when needed. AC = before food. PC = after food. Stat = right away."""
+
+
+# Unicode blocks of the supported Indian scripts (Devanagari is read as Hindi).
+_SCRIPT_RANGES = {"hi": (0x0900, 0x097F), "ta": (0x0B80, 0x0BFF), "te": (0x0C00, 0x0C7F),
+                  "kn": (0x0C80, 0x0CFF), "ml": (0x0D00, 0x0D7F)}
+
+
+def detect_script_language(text: str) -> str | None:
+    """The supported language whose script the text is mostly written in, or None for English letters / no letters."""
+    counts = {code: 0 for code in _SCRIPT_RANGES}
+    latin = 0
+    for ch in text:
+        cp = ord(ch)
+        if ch.isascii():
+            latin += ch.isalpha()
+            continue
+        for code, (lo, hi) in _SCRIPT_RANGES.items():
+            if lo <= cp <= hi:
+                counts[code] += 1
+                break
+    code, count = max(counts.items(), key=lambda kv: kv[1])
+    # Indian-script letters take about as many code points as English ones, so "mostly" = at least as many.
+    return code if count and count >= latin * 0.5 else None
+
+
+def _language_instruction(message: str, default: str, previous_reply: str | None) -> str:
+    def name(code: str) -> str:
+        info = LANGUAGE_NAMES.get(code, {"name": code, "native": code})
+        script = "" if code == "en" else f", in {info['name']} script like \"{info['native']}\", not in English letters"
+        return f"{info['name']}{script}"
+
+    detected = detect_script_language(message)
+    if detected:
+        return (f"The user wrote this message in {LANGUAGE_NAMES[detected]['name']}. Write the reply and the suggestions in "
+                f"{name(detected)}, unless user_message itself asks for a different language: then use that one.")
+    # The conversation moved away from the app language (the user asked for another one): stay there.
+    current = default
+    if previous_reply is not None:
+        current = detect_script_language(previous_reply) or "en"
+    fallback = (f"2. Otherwise keep the language the conversation is in now: {name(current)} (the user switched to it "
+                "earlier), even if the message is a short greeting or is typed in English letters.\n"
+                if current != default else
+                f"2. Otherwise use the user's selected app language: {name(default)}, even if the message is a short "
+                "greeting or is typed in English letters.\n")
+    return ("First set reply_language, then write the reply and the suggestions in that language:\n"
+            "1. LANGUAGE REQUEST (always wins): if user_message names a language the user wants, such as \"in English\", "
+            "\"english please\", \"reply in Telugu\", \"Telugu lo cheppu\", \"hindi mein batao\", use that language. "
+            "If user_message is only such a request, answer the previous question again (or greet again) in that language.\n"
+            + fallback +
+            "Never refuse or apologise about a language: all six (English, Telugu, Hindi, Tamil, Kannada, Malayalam) are supported.")
+
+
+def chat_reply(messages: list[tuple[str, str]], language: str, knowledge: list[tuple[str, str]]) -> ChatReply:
+    """Answer the last user message, given the recent conversation as (role, text) pairs.
+
+    Reply language: a language the user asks for > the script the user typed in > the selected app language."""
+    history = "\n\n".join(f"{'User' if role == 'user' else 'Assistant'}: {text}" for role, text in messages[:-1])
+    kb = "\n\n".join(f"### {title}\n{body[:2000]}" for title, body in knowledge) or "(no matching articles)"
+    content = [
+        _text_block("knowledge_base", kb),
+        _text_block("conversation_so_far", history or "(this is the first message)"),
+        _text_block("user_message", messages[-1][1]),
+    ]
+    previous_reply = next((text for role, text in reversed(messages[:-1]) if role == "assistant"), None)
+    content.append({"type": "text", "text": _language_instruction(messages[-1][1], language, previous_reply)})
+    return run_structured(CHAT_RULES, content, ChatReply, max_tokens=2000, temperature=0.4)
