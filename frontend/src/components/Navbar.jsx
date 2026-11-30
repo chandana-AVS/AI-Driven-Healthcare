@@ -1,19 +1,25 @@
-import { ALargeSmall, Languages, LogOut, Menu, Moon, Sun, UserCircle, X } from 'lucide-react'
-import { useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { ALargeSmall, ChevronDown, Languages, LogOut, Menu, Moon, Siren, Sun, UserCircle, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { t } from '../i18n'
 import { LANGUAGES, ROLE_HOME } from '../utils/constants'
+import { NotificationBell } from './reminders'
 
 const LINKS = {
-  PATIENT: [
-    ['/patient', 'nav.dashboard'], ['/documents', 'nav.documents'], ['/history', 'nav.history'],
-    ['/care-team', 'nav.careTeam'], ['/assistant', 'nav.assistant'], ['/health-info', 'nav.healthInfo'],
-  ],
-  HEALTHCARE_WORKER: [['/worker', 'nav.dashboard'], ['/assistant', 'nav.assistant'], ['/health-info', 'nav.healthInfo']],
-  ADMIN: [['/admin', 'nav.admin'], ['/health-info', 'nav.healthInfo']],
+  PATIENT: {
+    main: [['/patient', 'nav.dashboard'], ['/medications', 'nav.medicines'], ['/documents', 'nav.documents'],
+      ['/voice', 'nav.voice'], ['/learn', 'nav.learn']],
+    more: [['/history', 'nav.history'], ['/care-team', 'nav.careTeam'], ['/assistant', 'nav.assistant'], ['/health-info', 'nav.healthInfo']],
+  },
+  HEALTHCARE_WORKER: {
+    main: [['/worker', 'nav.dashboard'], ['/voice', 'nav.voice'], ['/assistant', 'nav.assistant'], ['/learn', 'nav.learn']],
+    more: [['/health-info', 'nav.healthInfo']],
+  },
+  ADMIN: { main: [['/admin', 'nav.admin'], ['/health-info', 'nav.healthInfo']], more: [] },
 }
+const GUEST = { main: [['/learn', 'nav.learn'], ['/health-info', 'nav.healthInfo']], more: [] }
 
 /** Brand mark: a marigold sun with an indigo leaf-shaped heart. */
 export function Logo({ className = 'h-9 w-9' }) {
@@ -23,7 +29,7 @@ export function Logo({ className = 'h-9 w-9' }) {
       {Array.from({ length: 12 }, (_, i) => (
         <circle key={i} cx={20 + 15.5 * Math.cos((i * Math.PI) / 6)} cy={20 + 15.5 * Math.sin((i * Math.PI) / 6)} r="2.2" fill="var(--color-marigold-600)" opacity=".55" />
       ))}
-      <path d="M20 30c-6.5-4.3-10-8-10-12.2A5.3 5.3 0 0 1 20 15a5.3 5.3 0 0 1 10 2.8C30 22 26.5 25.7 20 30z" fill="#2f3a9a" />
+      <path d="M20 30c-6.5-4.3-10-8-10-12.2A5.3 5.3 0 0 1 20 15a5.3 5.3 0 0 1 10 2.8C30 22 26.5 25.7 20 30z" fill="#3b6556" />
       <path d="M20 16.5v11M16.5 21.5h7" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   )
@@ -61,7 +67,7 @@ export default function Navbar() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const links = user ? LINKS[user.role] || [] : [['/health-info', 'nav.healthInfo']]
+  const nav = user ? LINKS[user.role] || GUEST : GUEST
 
   const handleLogout = () => {
     logout()
@@ -72,8 +78,7 @@ export default function Navbar() {
     `whitespace-nowrap rounded-2xl px-3 py-2 text-sm font-semibold transition ${isActive ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-100' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-surface/85 backdrop-blur-md">
-      <div className="h-1 bg-gradient-to-r from-brand-700 via-marigold-400 to-brand-700" aria-hidden="true" />
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-surface/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1880px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
         <Link to={user ? ROLE_HOME[user.role] : '/'} className="flex min-w-0 items-center gap-2.5">
           <Logo />
@@ -81,13 +86,16 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-0.5 xl:flex">
-          {links.map(([to, key]) => <NavLink key={to} to={to} className={linkClass}>{t(key)}</NavLink>)}
+          {nav.main.map(([to, key]) => <NavLink key={to} to={to} className={linkClass}>{t(key)}</NavLink>)}
+          {nav.more.length > 0 && <MoreMenu links={nav.more} />}
         </nav>
 
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
+          <EmergencyPill />
           <PreferenceControls />
           {user ? (
             <>
+              <NotificationBell />
               <NavLink to="/profile" className={linkClass} title={t('nav.profile')}>
                 <span className="flex items-center gap-1.5"><UserCircle className="h-4 w-4" />{user.full_name.split(' ')[0]}</span>
               </NavLink>
@@ -103,16 +111,20 @@ export default function Navbar() {
           )}
         </div>
 
-        <button className="btn-ghost xl:hidden" onClick={() => setOpen((v) => !v)} aria-label={t('nav.menu')} aria-expanded={open}>
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-2 xl:hidden">
+          <EmergencyPill compact />
+          {user && <NotificationBell />}
+          <button className="btn-ghost" onClick={() => setOpen((v) => !v)} aria-label={t('nav.menu')} aria-expanded={open}>
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {open && (
         <div className="border-t border-slate-200 bg-surface px-4 py-3 xl:hidden">
           <div className="mb-3"><PreferenceControls compact /></div>
           <nav className="flex flex-col gap-1" onClick={() => setOpen(false)}>
-            {links.map(([to, key]) => <NavLink key={to} to={to} className={linkClass}>{t(key)}</NavLink>)}
+            {[...nav.main, ...nav.more].map(([to, key]) => <NavLink key={to} to={to} className={linkClass}>{t(key)}</NavLink>)}
             {user ? (
               <>
                 <NavLink to="/profile" className={linkClass}>{t('nav.profile')}</NavLink>
@@ -128,5 +140,49 @@ export default function Navbar() {
         </div>
       )}
     </header>
+  )
+}
+
+function EmergencyPill({ compact = false }) {
+  return (
+    <NavLink to="/emergency" title={t('nav.emergency')}
+      className={({ isActive }) => `inline-flex h-9 items-center gap-1.5 rounded-2xl border px-3 text-sm font-semibold transition ${isActive
+        ? 'border-red-300 bg-red-100 text-red-800' : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'}`}>
+      <Siren className="h-4 w-4" /><span className={compact ? 'sr-only sm:not-sr-only' : ''}>{t('nav.emergency')}</span>
+    </NavLink>
+  )
+}
+
+function MoreMenu({ links }) {
+  const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  const ref = useRef(null)
+  const active = links.some(([to]) => pathname.startsWith(to))
+  useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!open) return undefined
+    const onDown = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open])
+  return (
+    <div className="relative" ref={ref}>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu"
+        className={`inline-flex items-center gap-1 whitespace-nowrap rounded-2xl px-3 py-2 text-sm font-semibold transition ${active ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-100' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+        {t('nav.more')}<ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div role="menu" className="absolute left-0 top-11 z-40 min-w-52 rounded-2xl border border-slate-200 bg-surface p-1.5 shadow-xl animate-rise">
+          {links.map(([to, key]) => (
+            <NavLink key={to} to={to} role="menuitem"
+              className={({ isActive }) => `block rounded-xl px-3 py-2 text-sm font-medium ${isActive ? 'bg-brand-50 text-brand-800' : 'text-slate-700 hover:bg-slate-100'}`}>
+              {t(key)}
+            </NavLink>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

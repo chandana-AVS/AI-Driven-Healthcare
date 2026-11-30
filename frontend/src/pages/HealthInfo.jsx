@@ -113,7 +113,7 @@ export default function HealthInfo() {
               <div className="mt-4 flex flex-wrap gap-2">
                 {versions.map((v) => (
                   <button key={v.id} onClick={() => setParams({ open: v.id })}
-                    className={`badge ${v.id === open.id ? 'bg-primary text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
+                    className={`badge ${v.id === open.id ? 'bg-primary text-on-primary' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>
                     {LANGUAGES.find((l) => l.code === v.language_code)?.native || v.language_code}
                   </button>
                 ))}

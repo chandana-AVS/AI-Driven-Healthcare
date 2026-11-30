@@ -45,25 +45,25 @@ export default function Home() {
   return (
     <div className="space-y-16">
       {/* ------------------------------------------------------------------ hero */}
-      <section className="relative overflow-hidden rounded-[2rem] bg-[#1f2766] px-6 py-12 text-white shadow-xl sm:px-10 lg:py-14">
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-deep to-deep-2 px-6 py-12 text-white shadow-xl sm:px-10 lg:py-14">
         <svg className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 opacity-20" viewBox="0 0 200 200" aria-hidden="true">
           {Array.from({ length: 4 }, (_, ring) => Array.from({ length: 8 + ring * 6 }, (_, i) => {
             const r = 25 + ring * 22
             const a = (i / (8 + ring * 6)) * Math.PI * 2
-            return <circle key={`${ring}-${i}`} cx={100 + r * Math.cos(a)} cy={100 + r * Math.sin(a)} r={3 + ring} fill="#fbb829" />
+            return <circle key={`${ring}-${i}`} cx={100 + r * Math.cos(a)} cy={100 + r * Math.sin(a)} r={3 + ring} fill="var(--color-on-deep-accent)" />
           }))}
         </svg>
         <div className="relative grid items-center gap-10 lg:grid-cols-[1fr_1.05fr] [&>*]:min-w-0">
           <div>
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#ffd98a] ring-1 ring-white/15">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#fbb829]" />{t('home.badge')}
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-on-deep-accent ring-1 ring-white/15">
+              <span className="h-1.5 w-1.5 rounded-full bg-on-deep-accent" />{t('home.badge')}
             </p>
             <h1 className="font-display text-4xl font-extrabold leading-[1.1] text-white sm:text-5xl">
-              {t('home.title1')} <span className="text-[#fbb829]">{t('home.title2')}</span>
+              {t('home.title1')} <span className="text-on-deep-accent">{t('home.title2')}</span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-[#d8dcff]">{t('home.subtitle')}</p>
+            <p className="mt-5 max-w-xl text-lg text-on-deep-muted">{t('home.subtitle')}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/register?role=patient" className="btn bg-[#fbb829] px-5 py-3 text-base text-[#2a1d05] hover:bg-[#ffcf5c]">
+              <Link to="/register?role=patient" className="btn bg-on-deep-accent px-5 py-3 text-base text-deep hover:bg-marigold-100">
                 <UserPlus className="h-5 w-5" />{t('home.registerPatient')}
               </Link>
               <Link to="/register?role=worker" className="btn border border-white/30 px-5 py-3 text-base text-white hover:bg-white/10">
@@ -71,10 +71,10 @@ export default function Home() {
               </Link>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-              <Link to="/login" className="inline-flex items-center gap-1 text-sm font-semibold text-[#d8dcff] hover:text-white">
+              <Link to="/login" className="inline-flex items-center gap-1 text-sm font-semibold text-on-deep-muted hover:text-white">
                 {t('home.login')}<ArrowRight className="h-4 w-4" />
               </Link>
-              <button type="button" onClick={openChat} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#ffd98a] hover:text-white">
+              <button type="button" onClick={openChat} className="inline-flex items-center gap-1.5 text-sm font-semibold text-on-deep-accent hover:text-white">
                 <MessageCircleHeart className="h-4 w-4" />{t('home.chatCta')}
               </button>
             </div>
@@ -82,13 +82,13 @@ export default function Home() {
 
           {/* Before -> after: handwriting becomes a picture chart. */}
           <div className="relative">
-            <div className="mx-auto max-w-lg -rotate-2 rounded-2xl bg-[#fffdf6] px-5 py-4 text-[#1b2a6b] shadow-lg ring-1 ring-black/5">
+            <div className="mx-auto max-w-lg -rotate-2 rounded-2xl bg-[#fffdf6] px-5 py-4 text-[#2b4660] shadow-lg ring-1 ring-black/5">
               <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#a08a5c]">Rx</div>
               <p className="font-hand text-2xl leading-snug">Tab. Augmentin 625 &nbsp;1-0-1 × 5d</p>
               <p className="font-hand text-2xl leading-snug">Cap. Pan-D 40 &nbsp;1-0-0 AC</p>
               <p className="font-hand text-2xl leading-snug">T. Ferium XT &nbsp;0-½-0 × 1m</p>
             </div>
-            <div className="my-2 flex items-center justify-center gap-2 text-sm font-semibold text-[#ffd98a]">
+            <div className="my-2 flex items-center justify-center gap-2 text-sm font-semibold text-on-deep-accent">
               <ArrowDown className="h-5 w-5 animate-bounce" />{t('home.aiReads')}
             </div>
             <div className="mx-auto max-w-lg rotate-1 text-slate-800">
@@ -104,7 +104,7 @@ export default function Home() {
         <ol className="grid gap-4 md:grid-cols-3">
           {STEPS.map(({ icon: Icon, key }, i) => (
             <li key={key} className="card relative pt-8">
-              <span className="absolute -top-4 left-5 flex h-9 w-9 items-center justify-center rounded-full bg-marigold-400 font-display text-lg font-bold text-[#2a1d05] shadow">{i + 1}</span>
+              <span className="absolute -top-4 left-5 flex h-9 w-9 items-center justify-center rounded-full bg-marigold-300 font-display text-lg font-bold text-marigold-800 shadow">{i + 1}</span>
               <Icon className="mb-3 h-8 w-8 text-brand-700" />
               <h3 className="text-lg font-semibold">{t(`home.step.${key}.title`)}</h3>
               <p className="mt-1 text-sm text-slate-600">{t(`home.step.${key}.text`)}</p>

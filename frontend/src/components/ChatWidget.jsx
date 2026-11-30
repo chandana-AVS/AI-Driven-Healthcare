@@ -6,6 +6,7 @@ import { usePreferences } from '../context/PreferencesContext'
 import { useSessionState } from '../hooks/useSessionState'
 import { t } from '../i18n'
 import { aiApi, errorMessage } from '../services/api'
+import { MicButton, SpeakButton, useSpeaker } from './voice'
 
 /** Any page can open the chat, e.g. a button on the homepage: window.dispatchEvent(new Event(OPEN_CHAT_EVENT)). */
 export const OPEN_CHAT_EVENT = 'open-health-chat'
@@ -42,16 +43,16 @@ export default function ChatWidget() {
       {open && (
         <section role="dialog" aria-label={t('chat.title')}
           className="fixed inset-x-2 bottom-2 z-40 flex h-[min(38rem,calc(100dvh-1rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-surface shadow-2xl sm:inset-x-auto sm:bottom-24 sm:right-6 sm:h-[min(38rem,calc(100dvh-8rem))] sm:w-[25rem]">
-          <header className="flex items-center gap-3 bg-[#1f2766] px-4 py-3 text-white">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#fbb829] text-[#2a1d05]">
+          <header className="flex items-center gap-3 bg-deep px-4 py-3 text-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-on-deep-accent text-deep">
               <MessageCircleHeart className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="truncate font-display text-base font-bold">{t('chat.title')}</h2>
-              <p className="truncate text-xs text-[#d8dcff]">{t('chat.subtitle')}</p>
+              <p className="truncate text-xs text-on-deep-muted">{t('chat.subtitle')}</p>
             </div>
             <button type="button" onClick={() => setOpen(false)} aria-label={t('chat.close')}
-              className="rounded-full p-1.5 text-[#d8dcff] hover:bg-white/10 hover:text-white">
+              className="rounded-full p-1.5 text-on-deep-muted hover:bg-white/10 hover:text-white">
               <X className="h-5 w-5" />
             </button>
           </header>
@@ -61,7 +62,7 @@ export default function ChatWidget() {
 
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
         aria-label={open ? t('chat.close') : t('chat.open')}
-        className={`fixed bottom-4 right-4 z-40 items-center gap-2 rounded-full bg-[#fbb829] px-4 py-3.5 font-semibold text-[#2a1d05] shadow-xl ring-4 ring-white/60 transition hover:bg-[#ffcf5c] focus:outline-none focus-visible:ring-brand-500 sm:bottom-6 sm:right-6 ${open ? 'hidden sm:flex' : 'flex'}`}>
+        className={`fixed bottom-4 right-4 z-40 items-center gap-2 rounded-full bg-on-deep-accent px-4 py-3.5 font-semibold text-deep shadow-xl ring-4 ring-white/60 transition hover:bg-marigold-100 focus:outline-none focus-visible:ring-brand-500 sm:bottom-6 sm:right-6 ${open ? 'hidden sm:flex' : 'flex'}`}>
         {open ? <X className="h-6 w-6" /> : <MessageCircleHeart className="h-6 w-6" />}
         <span className="hidden sm:inline">{open ? t('chat.close') : t('chat.open')}</span>
       </button>
@@ -91,6 +92,7 @@ function ChatBody({ user }) {
   const [error, setError] = useState('')
   const listRef = useRef(null)
   const inputRef = useRef(null)
+  const speaker = useSpeaker()
 
   useEffect(() => { inputRef.current?.focus() }, [])
   useEffect(() => {
@@ -139,6 +141,9 @@ function ChatBody({ user }) {
               </a>
             )}
             <Bubble role={m.role}>{m.content}</Bubble>
+            {m.role === 'assistant' && (
+              <SpeakButton speaker={speaker} text={m.content} language={language} id={`chat${i}`} label={t('voice.listen')} className="ml-1" />
+            )}
             {m.related?.length > 0 && (
               <ul className="ml-1 space-y-1 text-sm">
                 {m.related.map((c) => (
@@ -177,6 +182,7 @@ function ChatBody({ user }) {
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(draft) } }}
             placeholder={t('chat.placeholder')} aria-label={t('chat.placeholder')}
             className="input max-h-32 min-h-11 flex-1 resize-none" />
+          <MicButton language={language} disabled={busy} onText={(text) => { setDraft(text); inputRef.current?.focus() }} />
           <button type="submit" disabled={busy || !draft.trim()} aria-label={t('chat.send')} className="btn-primary h-11 w-11 shrink-0 p-0">
             <Send className="h-5 w-5" />
           </button>
@@ -200,7 +206,7 @@ function Bubble({ role, children }) {
   return (
     <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
       <p className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${mine
-        ? 'rounded-br-md bg-primary text-white'
+        ? 'rounded-br-md bg-primary text-on-primary'
         : 'rounded-bl-md bg-slate-100 text-slate-800'}`}>
         {children}
       </p>

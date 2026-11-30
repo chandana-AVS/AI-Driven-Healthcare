@@ -21,3 +21,6 @@ from app.models.patient_access import PatientAccess  # noqa: F401
 from app.models.audit_log import AuditLog  # noqa: F401
 from app.models.phone_otp import PhoneOTP  # noqa: F401
 from app.models.document_analysis import DocumentAnalysis  # noqa: F401
+from app.models.medication import DoseLog, MedicationSchedule  # noqa: F401
+from app.models.caregiver import Caregiver  # noqa: F401
+from app.models.notification import HealthRecommendation, Notification  # noqa: F401

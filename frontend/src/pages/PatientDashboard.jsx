@@ -1,6 +1,8 @@
-import { BookOpen, ClipboardList, FileText, Languages, Users } from 'lucide-react'
+import { ArrowRight, BookOpen, CalendarCheck, ClipboardList, FileText, Languages, Mic, Plus, Siren, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import DocumentCard from '../components/DocumentCard'
+import { DayProgress, DoseRow, useToday } from '../components/medicines'
+import ForYou from '../components/recommendations'
 import HistoryTimeline from '../components/HistoryTimeline'
 import UploadForm from '../components/UploadForm'
 import { Alert, EmptyState, MedicalDisclaimer, PageHeader, Spinner, StatCard } from '../components/ui'
@@ -25,6 +27,30 @@ export default function PatientDashboard() {
   return (
     <div className="space-y-8">
       <PageHeader title={t('dashboard.patient.greeting', { name: user.full_name.split(' ')[0] })} subtitle={t('dashboard.patient.subtitle')} />
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <TodayCard />
+        <div className="grid gap-4">
+          <Link to="/voice" className="card group flex items-center gap-4 bg-gradient-to-br from-deep to-deep-2 text-on-deep transition hover:-translate-y-0.5">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-on-deep-accent text-deep"><Mic className="h-6 w-6" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-bold">{t('dashboard.voice.title')}</span>
+              <span className="block text-sm text-on-deep-muted">{t('dashboard.voice.text')}</span>
+            </span>
+            <ArrowRight className="h-5 w-5 text-on-deep-muted transition group-hover:translate-x-0.5" />
+          </Link>
+          <Link to="/emergency" className="card group flex items-center gap-4 border-red-200 bg-red-50/60 transition hover:-translate-y-0.5">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-600 text-white"><Siren className="h-6 w-6" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-bold text-red-900">{t('dashboard.emergency.title')}</span>
+              <span className="block text-sm text-red-800">{t('dashboard.emergency.text')}</span>
+            </span>
+            <ArrowRight className="h-5 w-5 text-red-400 transition group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+      </div>
+
+      <ForYou />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={FileText} label={t('dashboard.patient.stat.documents')} value={docs.data?.total} />
@@ -99,5 +125,34 @@ export default function PatientDashboard() {
         </section>
       </div>
     </div>
+  )
+}
+
+function TodayCard() {
+  const today = useToday()
+  const doses = today.data?.doses || []
+  const open = doses.filter((d) => d.status === 'DUE' || d.status === 'MISSED' || d.status === 'UPCOMING').slice(0, 3)
+  return (
+    <section className="card p-6 lg:col-span-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 text-xl font-semibold"><CalendarCheck className="h-5 w-5 text-brand-600" />{t('dashboard.today.title')}</h2>
+          {today.data && doses.length > 0 && <div className="mt-3 w-64 max-w-full"><DayProgress adherence={today.data.adherence} /></div>}
+        </div>
+        <Link to="/medications" className="text-sm font-semibold text-brand-700 hover:underline">{t('dashboard.today.all')}</Link>
+      </div>
+      <div className="mt-4">
+        {!today.data ? <Spinner /> : doses.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-4">
+            <p className="text-sm text-slate-600">{t('dashboard.today.empty')}</p>
+            <Link to="/medications" className="btn-primary"><Plus className="h-4 w-4" />{t('meds.addMedicine')}</Link>
+          </div>
+        ) : open.length === 0 ? (
+          <p className="rounded-2xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800">{t('dashboard.today.allDone')}</p>
+        ) : (
+          <div className="space-y-2">{open.map((d) => <DoseRow key={`${d.schedule_id}${d.dose_time}`} dose={d} onChange={today.setData} compact />)}</div>
+        )}
+      </div>
+    </section>
   )
 }

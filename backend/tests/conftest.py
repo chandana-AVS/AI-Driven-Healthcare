@@ -10,6 +10,10 @@ os.environ["STORAGE_PATH"] = os.path.join(_TMP, "storage")
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 os.environ["MAX_UPLOAD_SIZE_MB"] = "1"
 os.environ["SMS_PROVIDER"] = "console"  # random codes, read from the outbox
+os.environ["REMINDER_SWEEP_SECONDS"] = "0"  # tests call medication_service.sweep() directly
+os.environ["SARVAM_API_KEY"] = ""  # never use a real voice key from backend/.env; tests switch providers explicitly
+os.environ["VOICE_PROVIDER"] = "auto"
+os.environ["VOICE_CACHE_DIR"] = os.path.join(_TMP, "voice_cache")
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

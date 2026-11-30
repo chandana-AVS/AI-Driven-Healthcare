@@ -100,6 +100,27 @@ class TextType(str, Enum):
     GENERAL = "GENERAL"
 
 
+class DoseStatus(str, Enum):
+    """Stored: TAKEN, SKIPPED, MISSED. Computed only (never stored): DUE (within the grace period), UPCOMING."""
+    TAKEN = "TAKEN"
+    SKIPPED = "SKIPPED"
+    MISSED = "MISSED"
+    DUE = "DUE"
+    UPCOMING = "UPCOMING"
+
+
+class MedicineForm(str, Enum):
+    TABLET = "tablet"
+    CAPSULE = "capsule"
+    SYRUP = "syrup"
+    INJECTION = "injection"
+    OINTMENT = "ointment"
+    DROPS = "drops"
+    INHALER = "inhaler"
+    POWDER = "powder"
+    OTHER = "other"
+
+
 class AccessStatus(str, Enum):
     ACTIVE = "ACTIVE"
     REVOKED = "REVOKED"

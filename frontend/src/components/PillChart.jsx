@@ -8,7 +8,7 @@ import { t } from '../i18n'
  * so a patient who cannot read well can still follow it. Each medicine has its own colour, like real tablets.
  */
 
-const COLORS = ['#e4572e', '#2f6fde', '#17a673', '#c9409a', '#f2a007', '#7b52c9', '#0f9db8', '#8a5a2b']
+const COLORS = ['#c46a5a', '#5b7fae', '#5a9a7a', '#b0739a', '#c9a052', '#8073b0', '#4f9aa8', '#9a7650']
 
 const SLOTS = [
   { key: 'morning', icon: Sun, tone: 'bg-marigold-100 text-marigold-800', ring: 'ring-marigold-300' },

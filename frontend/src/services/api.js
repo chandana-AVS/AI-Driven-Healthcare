@@ -127,6 +127,8 @@ export const contentApi = {
   translations: (id) => api.get(`/content/${id}/translations`),
   get: (id) => api.get(`/content/${id}`),
   categories: () => api.get('/content/categories'),
+  /** The article read aloud (MP3); public, cached on the server. */
+  audio: (id) => api.get(`/content/${id}/audio`, { responseType: 'blob', timeout: 180000 }),
 }
 
 export const adminApi = {
@@ -162,6 +164,54 @@ export const aiApi = {
   analyzeDocument: (id, language, force = false) => api.post(`/documents/${id}/analysis`, { language, force }),
   documentAnalysis: (id, language) => api.get(`/documents/${id}/analysis`, { params: { language } }),
   documentAnalyses: (id) => api.get(`/documents/${id}/analyses`),
+}
+
+// ------------------------------------------------------------------ Milestone 3: voice, medicines, emergency, recommendations
+export const voiceApi = {
+  transcribe: (blob, language) => {
+    const form = new FormData()
+    const ext = blob.type.includes('mp4') ? 'mp4' : blob.type.includes('ogg') ? 'ogg' : 'webm'
+    form.append('file', blob, `voice.${ext}`)
+    form.append('language', language)
+    return api.post('/ai/voice/transcribe', form, { timeout: AI_TIMEOUT })
+  },
+  speak: (text, language) => api.post('/ai/voice/speak', { text, language }, { responseType: 'blob', timeout: AI_TIMEOUT }),
+}
+
+export const medicationApi = {
+  list: () => api.get('/patients/me/medications'),
+  create: (data) => api.post('/patients/me/medications', data),
+  bulkCreate: (items) => api.post('/patients/me/medications/bulk', { items }),
+  update: (id, data) => api.patch(`/patients/me/medications/${id}`, data),
+  remove: (id) => api.delete(`/patients/me/medications/${id}`),
+  today: () => api.get('/patients/me/medications/today'),
+  adherence: (days = 7) => api.get('/patients/me/medications/adherence', { params: { days } }),
+  mark: (id, dose_date, dose_time, status) => api.post(`/patients/me/medications/${id}/doses`, { dose_date, dose_time, status }),
+  undo: (id, dose_date, dose_time) => api.delete(`/patients/me/medications/${id}/doses`, { params: { dose_date, dose_time } }),
+  todayOf: (patientId) => api.get(`/patients/${patientId}/medications/today`),
+  adherenceOf: (patientId, days = 7) => api.get(`/patients/${patientId}/medications/adherence`, { params: { days } }),
+}
+
+export const caregiverApi = {
+  list: () => api.get('/patients/me/caregivers'),
+  create: (data) => api.post('/patients/me/caregivers', data),
+  update: (id, data) => api.patch(`/patients/me/caregivers/${id}`, data),
+  remove: (id) => api.delete(`/patients/me/caregivers/${id}`),
+}
+
+export const emergencyApi = {
+  contacts: () => api.get('/patients/me/emergency-contacts'),
+  alert: (coords) => api.post('/patients/me/emergency/alert', coords || {}),
+}
+
+export const notificationApi = {
+  list: () => api.get('/notifications'),
+  markRead: (id) => api.post('/notifications/read', null, { params: id ? { notification_id: id } : {} }),
+}
+
+export const recommendationApi = {
+  get: (language) => api.get('/recommendations', { params: { language } }),
+  refresh: (language) => api.post('/recommendations/refresh', null, { params: { language }, timeout: AI_TIMEOUT }),
 }
 
 export default api

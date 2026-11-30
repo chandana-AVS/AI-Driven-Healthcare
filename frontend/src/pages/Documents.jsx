@@ -21,7 +21,7 @@ export default function Documents() {
         <div className="mb-4 flex flex-wrap gap-2">
           {[{ value: '', label: t('docs.filter.all') }, ...DOCUMENT_TYPES].map((type) => (
             <button key={type.value} onClick={() => setFilter(type.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${filter === type.value ? 'bg-primary text-white' : 'bg-surface text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`}>
+              className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${filter === type.value ? 'bg-primary text-on-primary' : 'bg-surface text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`}>
               {type.label}
             </button>
           ))}

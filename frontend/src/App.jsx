@@ -3,9 +3,14 @@ import ChatWidget from './components/ChatWidget'
 import Footer from './components/Footer'
 import Navbar from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
+import { ReminderCenter } from './components/reminders'
 import AdminDashboard from './pages/AdminDashboard'
 import Assistant from './pages/Assistant'
 import DocumentInsight from './pages/DocumentInsight'
+import Emergency from './pages/Emergency'
+import Learn from './pages/Learn'
+import Medications from './pages/Medications'
+import VoiceAssistant from './pages/VoiceAssistant'
 import CareTeam from './pages/CareTeam'
 import Documents from './pages/Documents'
 import HealthInfo from './pages/HealthInfo'
@@ -31,6 +36,8 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/verify-phone" element={<VerifyPhone />} />
           <Route path="/health-info" element={<HealthInfo />} />
+          <Route path="/emergency" element={<Emergency />} />
+          <Route path="/learn" element={<Learn />} />
 
           <Route element={<ProtectedRoute />}>
             <Route path="/profile" element={<Profile />} />
@@ -41,10 +48,12 @@ export default function App() {
             <Route path="/documents" element={<Documents />} />
             <Route path="/history" element={<MedicalHistory />} />
             <Route path="/care-team" element={<CareTeam />} />
+            <Route path="/medications" element={<Medications />} />
           </Route>
 
           <Route element={<ProtectedRoute roles={['PATIENT', 'HEALTHCARE_WORKER']} />}>
             <Route path="/assistant" element={<Assistant />} />
+            <Route path="/voice" element={<VoiceAssistant />} />
             <Route path="/documents/:documentId/explain" element={<DocumentInsight />} />
           </Route>
 
@@ -63,6 +72,7 @@ export default function App() {
       </main>
       <Footer />
       <ChatWidget />
+      <ReminderCenter />
     </div>
   )
 }

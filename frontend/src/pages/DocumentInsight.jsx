@@ -1,9 +1,10 @@
 import {
+  BellRing,
   AlertTriangle, ArrowLeft, BookOpen, ClipboardList, Eye, FileImage, FileText, Languages, Pill, RefreshCw, ScanText, Sparkles,
   Stethoscope,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   AiDisclaimer, AiStatusNotice, ConditionsSection, Glossary, InstructionsSection, LanguageSelect, MedicationTable,
   ResultActions, SavedTranslations, Section, SymptomsSection, TestsSection, WarningSigns,
@@ -247,7 +248,7 @@ export default function DocumentInsight() {
               <div role="tablist" aria-label={t('insight.title')} className="no-print sticky top-[4.75rem] z-10 flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-surface/95 p-1 shadow-sm backdrop-blur">
                 {TABS.map(({ key, icon: Icon, label, count }) => (
                   <button key={key} role="tab" aria-selected={activeTab === key} onClick={() => setTab(key)}
-                    className={`flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${activeTab === key ? 'bg-primary text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+                    className={`flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${activeTab === key ? 'bg-primary text-on-primary shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
                     <Icon className="h-4 w-4" />{label}
                     {count > 0 && <span className={`rounded-full px-1.5 text-xs ${activeTab === key ? 'bg-white/20' : 'bg-slate-100 text-slate-600'}`}>{count}</span>}
                   </button>
@@ -255,6 +256,20 @@ export default function DocumentInsight() {
               </div>
 
               <div role="tabpanel" className={panel('medicines')}>
+                {user.role === 'PATIENT' && meds.length > 0 && (
+                  <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-brand-200 bg-brand-50/60 px-5 py-4">
+                    <div className="flex items-center gap-3">
+                      <BellRing className="h-5 w-5 shrink-0 text-brand-700" />
+                      <div>
+                        <p className="font-semibold text-slate-900">{t('insight.remindersTitle')}</p>
+                        <p className="text-sm text-slate-600">{t('insight.remindersText')}</p>
+                      </div>
+                    </div>
+                    <Link to={`/medications?import=${documentId}&lang=${analysis.language_code}`} className="btn-primary">
+                      <BellRing className="h-4 w-4" />{t('insight.remindersButton')}
+                    </Link>
+                  </div>
+                )}
                 <PillChart medications={meds} />
                 <MedicationTable medications={meds} />
                 {!meds.length && <div className="card text-center text-slate-500">{t('insight.noMedicines')}</div>}

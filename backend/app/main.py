@@ -9,7 +9,10 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.database import check_database_connection
-from app.routers import admin, ai, auth, content, documents, healthcare_workers, patients, records, users
+from app.routers import (
+    admin, ai, auth, care, content, documents, healthcare_workers, patients, recommendations, records, users,
+)
+from app.services import medication_service
 from app.services.storage_service import get_storage
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -23,7 +26,10 @@ async def lifespan(_: FastAPI):
         logger.info("Database connection OK")
     else:
         logger.warning("Database is not reachable — check DATABASE_URL")
+    stop_sweeper = medication_service.start_background_sweeper()  # missed-dose checks + caregiver SMS
     yield
+    if stop_sweeper:
+        stop_sweeper.set()
     logger.info("Shutting down")
 
 
@@ -31,8 +37,9 @@ app = FastAPI(
     title=settings.APP_NAME,
     version="1.0.0",
     description=(
-        "Milestone 1 — Patient & Healthcare Information Management System for the AI-Driven "
-        "Healthcare Assistance Platform. Use **Authorize** with the access_token from `/auth/login`."
+        "AI-Driven Healthcare Assistance Platform: patient records (Milestone 1), the AI medical language engine "
+        "(Milestone 2), and voice guidance, medication reminders, emergency help, health education and personalised "
+        "recommendations (Milestone 3). Use **Authorize** with the access_token from `/auth/login`."
     ),
     lifespan=lifespan,
 )
@@ -79,5 +86,6 @@ def health():
 
 
 for r in (auth.router, users.router, patients.router, healthcare_workers.router,
-          documents.router, records.router, content.router, admin.router, ai.router):
+          documents.router, records.router, content.router, admin.router, ai.router, care.router,
+          recommendations.router):
     app.include_router(r, prefix=settings.API_V1_PREFIX)

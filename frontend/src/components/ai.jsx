@@ -273,7 +273,7 @@ export function SavedTranslations({ items, current, onSelect }) {
       {done.map((a) => (
         <button key={a.language_code} type="button" onClick={() => onSelect(a.language_code)}
           aria-current={a.language_code === current ? 'true' : undefined}
-          className={`rounded-full px-3 py-1 font-medium transition ${a.language_code === current ? 'bg-primary text-white' : 'bg-brand-50 text-brand-800 hover:bg-brand-100'}`}>
+          className={`rounded-full px-3 py-1 font-medium transition ${a.language_code === current ? 'bg-primary text-on-primary' : 'bg-brand-50 text-brand-800 hover:bg-brand-100'}`}>
           {languageLabel(a.language_code)}
         </button>
       ))}

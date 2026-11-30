@@ -1,4 +1,4 @@
-# AI-Driven Healthcare Assistance Platform — Milestones 1 & 2
+# AI-Driven Healthcare Assistance Platform — Milestones 1, 2 & 3
 
 Patient & Healthcare Information Management System for rural communities, with multilingual support built in
 from day one. Milestone 1 delivers the secure data and application foundation: accounts, roles, profiles,
@@ -128,6 +128,8 @@ ready for them: original files are preserved, `processing_status` tracks a docum
 `preferred_language` / `language_code` use shared ISO codes.
 
 **Milestone 2 (AI translation & simplification engine):** see [docs/MILESTONE_2.md](docs/MILESTONE_2.md). Add `OPENAI_API_KEY` to `backend/.env` to switch it on.
+
+**Milestone 3 (voice guidance, medication reminders, emergency help, health education, recommendations):** see [docs/MILESTONE_3.md](docs/MILESTONE_3.md). Run `alembic upgrade head` for the new tables, then `python -m scripts.seed_education --publish` for the education library.
 
 See [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md), [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md)
 and [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md).

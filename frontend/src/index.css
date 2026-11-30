@@ -1,44 +1,68 @@
 @import "tailwindcss";
 
 /*
- * Visual identity: "Neem & Marigold".
- * Deep indigo ink (trust, like a doctor's pen) + marigold (warmth, Indian festive colour) on warm cream paper.
- * Every colour is a CSS variable, so dark mode only has to redefine the variables (see [data-theme="dark"]).
+ * Visual identity: "Sage & Sand" (Milestone 3).
+ * A calm, quiet palette: muted eucalyptus sage (trust, healing) with soft sand (warmth) on linen.
+ * Saturation is kept low everywhere, including the status colours, so screens feel restful rather than alarming;
+ * urgency is always carried by icons, words and layout as well as colour.
+ * Token names are unchanged from Milestones 1-2 ("brand", "marigold"), so every screen picks the palette up.
+ * Dark mode only redefines the variables (see [data-theme="dark"]).
  */
 @theme {
-  --color-brand-50: #eef1ff;
-  --color-brand-100: #dfe4ff;
-  --color-brand-200: #c3cbfb;
-  --color-brand-300: #9ba7f0;
-  --color-brand-500: #5262d4;
-  --color-brand-600: #3d4bbd;
-  --color-brand-700: #2f3a9a;
-  --color-brand-800: #252e7c;
-  --color-brand-900: #1b225c;
+  --color-brand-50: #f0f5f2;
+  --color-brand-100: #e1ebe6;
+  --color-brand-200: #c4d8ce;
+  --color-brand-300: #9ebfb0;
+  --color-brand-500: #5f8f7e;
+  --color-brand-600: #4a7a69;
+  --color-brand-700: #3b6556;
+  --color-brand-800: #305247;
+  --color-brand-900: #24403a;
 
-  --color-marigold-50: #fff8e8;
-  --color-marigold-100: #ffedc2;
-  --color-marigold-300: #ffcf5c;
-  --color-marigold-400: #fbb829;
-  --color-marigold-500: #f29d0a;
-  --color-marigold-600: #d27e04;
-  --color-marigold-800: #7c4a07;
+  /* "marigold" is now the soft sand accent. */
+  --color-marigold-50: #fbf7f1;
+  --color-marigold-100: #f4eadb;
+  --color-marigold-300: #e3c9a4;
+  --color-marigold-400: #d6b48a;
+  --color-marigold-500: #c49a6a;
+  --color-marigold-600: #a97f50;
+  --color-marigold-800: #6b4f30;
 
-  /* Warm "paper" neutrals instead of cold grey. */
-  --color-slate-50: #faf7f1;
-  --color-slate-100: #f3eee5;
-  --color-slate-200: #e7dfd1;
-  --color-slate-300: #d4c9b6;
-  --color-slate-400: #a99d89;
-  --color-slate-500: #7d7262;
-  --color-slate-600: #605648;
-  --color-slate-700: #4a4237;
-  --color-slate-800: #342e26;
-  --color-slate-900: #221e18;
+  /* Linen neutrals: warm, slightly green-grey. */
+  --color-slate-50: #f7f6f2;
+  --color-slate-100: #efede7;
+  --color-slate-200: #e3e0d8;
+  --color-slate-300: #cfcac0;
+  --color-slate-400: #a6a196;
+  --color-slate-500: #7b776d;
+  --color-slate-600: #5e5b53;
+  --color-slate-700: #47453f;
+  --color-slate-800: #302f2b;
+  --color-slate-900: #1f1f1c;
 
-  --color-surface: #ffffff;
-  --color-primary: #2f3a9a;
-  --color-primary-hover: #252e7c;
+  /* Status colours, softened. */
+  --color-red-50: #fbf1ef;  --color-red-100: #f6e1dd; --color-red-200: #ecc6c0; --color-red-300: #dda39b;
+  --color-red-500: #c4625a; --color-red-600: #b0524a; --color-red-700: #8f3d36; --color-red-800: #7a342e; --color-red-900: #5e2823;
+  --color-emerald-50: #eff6f1; --color-emerald-100: #dcebe1; --color-emerald-200: #bcd9c6; --color-emerald-500: #5a9a72;
+  --color-emerald-600: #4a8562; --color-emerald-700: #3d7552; --color-emerald-800: #335f44; --color-emerald-900: #284a35;
+  --color-amber-50: #fbf6ea; --color-amber-100: #f5e9c9; --color-amber-200: #ecd7a2; --color-amber-500: #c89a3c;
+  --color-amber-600: #a87f2a; --color-amber-700: #8a6420; --color-amber-800: #765419; --color-amber-900: #5f4414;
+  --color-sky-50: #f0f4f7; --color-sky-100: #dfe8ef; --color-sky-200: #c3d4e1; --color-sky-500: #6488a4;
+  --color-sky-600: #4f7490; --color-sky-700: #3f6481; --color-sky-800: #34546c; --color-sky-900: #29435a;
+  --color-violet-50: #f4f2f8; --color-violet-100: #e8e4f1; --color-violet-200: #d3cce5; --color-violet-700: #5f5287;
+  --color-orange-50: #fbf3ec; --color-orange-200: #edd0b8; --color-orange-900: #5e3a1f;
+
+  --color-surface: #fffefb;
+  --color-primary: #3b6556;
+  --color-primary-hover: #305247;
+  --color-on-primary: #ffffff;
+
+  /* Deep panels (home hero, chat header, voice stage) and the inks used on them. */
+  --color-deep: #23403a;
+  --color-deep-2: #2d5047;
+  --color-on-deep: #f3f1ea;
+  --color-on-deep-muted: #c9d8d1;
+  --color-on-deep-accent: #e8cfa6;
 
   --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Telugu", "Noto Sans Tamil", "Noto Sans Kannada",
     "Noto Sans Malayalam", system-ui, sans-serif;
@@ -50,45 +74,49 @@
 @layer base {
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --color-surface: #1d1a16;
-    --color-primary: #5b6ae0;
-    --color-primary-hover: #6f7cec;
+    --color-surface: #171b18;
+    --color-primary: #7fae9b;
+    --color-primary-hover: #93bfad;
+    --color-on-primary: #0f1a16;
+    --color-deep: #1b2c27;
+    --color-deep-2: #22382f;
 
-    --color-slate-50: #12100d;
-    --color-slate-100: #24201b;
-    --color-slate-200: #332e27;
-    --color-slate-300: #4a433a;
-    --color-slate-400: #7a7062;
-    --color-slate-500: #a09583;
-    --color-slate-600: #bfb4a3;
-    --color-slate-700: #d6cdbf;
-    --color-slate-800: #e8e1d5;
-    --color-slate-900: #f7f2ea;
+    --color-slate-50: #111412;
+    --color-slate-100: #1b1f1c;
+    --color-slate-200: #282d29;
+    --color-slate-300: #3a403b;
+    --color-slate-400: #6c736d;
+    --color-slate-500: #969d96;
+    --color-slate-600: #b7bdb6;
+    --color-slate-700: #d1d6d0;
+    --color-slate-800: #e5e9e4;
+    --color-slate-900: #f4f6f3;
 
-    --color-brand-50: #1c2150;
-    --color-brand-100: #252b66;
-    --color-brand-200: #36408a;
-    --color-brand-300: #5664b8;
-    --color-brand-500: #7f8df0;
-    --color-brand-600: #93a0f6;
-    --color-brand-700: #a9b4fb;
-    --color-brand-800: #c3cbfd;
-    --color-brand-900: #dde2ff;
+    --color-brand-50: #18241f;
+    --color-brand-100: #1f3029;
+    --color-brand-200: #2c443a;
+    --color-brand-300: #46695a;
+    --color-brand-500: #7fae9b;
+    --color-brand-600: #93bfad;
+    --color-brand-700: #a9cfbf;
+    --color-brand-800: #c4e0d4;
+    --color-brand-900: #def0e8;
 
-    --color-marigold-50: #2c2210;
-    --color-marigold-100: #3d2e12;
-    --color-marigold-800: #ffd98a;
+    --color-marigold-50: #241e16;
+    --color-marigold-100: #30281c;
+    --color-marigold-800: #ecd3ad;
 
-    --color-red-50: #331417;   --color-red-100: #4a1a1f;   --color-red-200: #6b2128;   --color-red-300: #8f2a33;
-    --color-red-700: #ffb3b3;  --color-red-800: #ffc9c9;   --color-red-900: #ffe0e0;
-    --color-emerald-50: #0f2a20; --color-emerald-100: #13382a; --color-emerald-200: #1c5540;
-    --color-emerald-700: #8ee6c0; --color-emerald-800: #a9f0d1; --color-emerald-900: #cbf7e3;
-    --color-amber-50: #2e2410; --color-amber-100: #403114; --color-amber-200: #5c4518;
-    --color-amber-700: #ffd27a; --color-amber-800: #ffdc96; --color-amber-900: #ffe9bd;
-    --color-sky-50: #0f2433; --color-sky-100: #133047; --color-sky-200: #1d4866;
-    --color-sky-700: #9fd8ff; --color-sky-800: #b9e3ff; --color-sky-900: #d7efff;
-    --color-violet-50: #221a3a; --color-violet-100: #2d2250; --color-violet-700: #cdb9ff;
-    --color-orange-50: #2e1c10; --color-orange-200: #5c3618; --color-orange-900: #ffd8b8;
+    --color-red-50: #2a1715;   --color-red-100: #3a1e1b;   --color-red-200: #55302b;   --color-red-300: #7a453e;
+    --color-red-500: #d67c73;  --color-red-600: #c96a61;
+    --color-red-700: #f0b4ad;  --color-red-800: #f5c8c2;   --color-red-900: #fadfdb;
+    --color-emerald-50: #142219; --color-emerald-100: #1a2e21; --color-emerald-200: #284534;
+    --color-emerald-700: #9fd4b2; --color-emerald-800: #b7e0c6; --color-emerald-900: #d3eedd;
+    --color-amber-50: #261f10; --color-amber-100: #342a15; --color-amber-200: #4d3e1d;
+    --color-amber-700: #e8c987; --color-amber-800: #efd7a3; --color-amber-900: #f6e7c5;
+    --color-sky-50: #131c23; --color-sky-100: #192630; --color-sky-200: #263948;
+    --color-sky-700: #a9c6dc; --color-sky-800: #c0d6e6; --color-sky-900: #dae7f1;
+    --color-violet-50: #1d1a26; --color-violet-100: #262233; --color-violet-200: #363048; --color-violet-700: #c9bfe6;
+    --color-orange-50: #261b13; --color-orange-200: #4a3322; --color-orange-900: #f2d4bb;
   }
 
   /* Large text mode: everything is sized in rem, so one switch scales the whole app. */
@@ -96,27 +124,41 @@
 
   html { @apply bg-slate-50 text-slate-800 antialiased; }
   body {
-    @apply min-h-screen overflow-x-hidden;
-    /* Subtle rangoli-dot texture on the paper background. */
-    background-image: radial-gradient(color-mix(in srgb, var(--color-slate-300) 45%, transparent) 1px, transparent 1px);
-    background-size: 22px 22px;
+    @apply min-h-screen overflow-x-hidden bg-slate-50;
+    /* Two soft washes of sage and sand on linen: calm, never busy. */
+    background-image:
+      radial-gradient(1100px 520px at 8% -8%, color-mix(in srgb, var(--color-brand-100) 70%, transparent), transparent 65%),
+      radial-gradient(900px 480px at 100% 0%, color-mix(in srgb, var(--color-marigold-100) 60%, transparent), transparent 60%);
+    background-attachment: fixed;
   }
   h1, h2, h3 { @apply font-display text-slate-900; letter-spacing: -0.01em; }
   h1 { @apply font-bold; }
   button { cursor: pointer; }
-  ::selection { background: var(--color-marigold-300); color: #221e18; }
+  ::selection { background: var(--color-brand-200); color: var(--color-slate-900); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
 }
 
-@utility card { @apply rounded-3xl border border-slate-200 bg-surface p-5 shadow-[0_1px_0_0_var(--color-slate-200),0_8px_24px_-12px_rgb(60_40_10/0.12)]; }
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-marigold-400 focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100; }
-@utility btn-primary { @apply btn bg-primary text-white shadow-[0_6px_16px_-8px_var(--color-primary)] hover:bg-primary-hover; }
-@utility btn-accent { @apply btn bg-marigold-400 text-[#2a1d05] hover:bg-marigold-300; }
+@utility card { @apply rounded-3xl border border-slate-200/80 bg-surface p-5 shadow-[0_1px_2px_0_rgb(40_50_45/0.04),0_12px_32px_-18px_rgb(40_60_50/0.18)]; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100; }
+@utility btn-primary { @apply btn bg-primary text-on-primary shadow-[0_8px_18px_-10px_var(--color-primary)] hover:bg-primary-hover; }
+@utility btn-accent { @apply btn bg-marigold-300 text-marigold-800 hover:bg-marigold-400; }
 @utility btn-secondary { @apply btn border border-slate-300 bg-surface text-slate-700 hover:bg-slate-100; }
 @utility btn-danger { @apply btn bg-red-600 text-white hover:bg-red-500; }
 @utility btn-ghost { @apply btn text-slate-600 hover:bg-slate-100; }
 @utility input { @apply w-full rounded-2xl border border-slate-300 bg-surface px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100; }
 @utility label { @apply mb-1.5 block text-sm font-semibold text-slate-700; }
 @utility badge { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+@utility eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-brand-600; }
+
+/* ---------------------------------------------------------------- Milestone 3 motion (respects reduced motion) */
+@keyframes breathe { 0%, 100% { transform: scale(1); opacity: .55; } 50% { transform: scale(1.08); opacity: .9; } }
+@keyframes rise-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@utility animate-breathe { animation: breathe 4.5s ease-in-out infinite; }
+@utility animate-rise { animation: rise-in .35s cubic-bezier(.2,.7,.2,1) both; }
+@utility animate-fade { animation: fade-in .25s ease-out both; }
 
 /* Printing a translation or a pill card: show only the page content, always in light colours. */
 @media print {
@@ -129,5 +171,5 @@
 @media print {
   body.print-pillcard * { visibility: hidden; }
   body.print-pillcard .pillcard, body.print-pillcard .pillcard * { visibility: visible; }
-  body.print-pillcard .pillcard { position: absolute; inset: 0 0 auto 0; border: 2px solid #2f3a9a; }
+  body.print-pillcard .pillcard { position: absolute; inset: 0 0 auto 0; border: 2px solid #3b6556; }
 }

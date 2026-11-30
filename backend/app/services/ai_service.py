@@ -5,8 +5,9 @@ All model calls go through `run_structured`, which asks the OpenAI Responses API
 fakes, so they never call the API.
 """
 import base64
-import re
 import logging
+import re
+from contextlib import contextmanager
 from datetime import timedelta
 from functools import lru_cache
 from typing import TypeVar
@@ -73,6 +74,39 @@ def _to_openai_content(content: list[dict]) -> list[dict]:
     return parts
 
 
+@contextmanager
+def openai_errors(model: str):
+    """Turn every OpenAI SDK error into an AIError with a message the user (or the admin) can act on."""
+    try:
+        yield
+    except openai.AuthenticationError:
+        logger.error("OpenAI rejected the API key (401)")
+        raise AIError(status_code=503, detail="OpenAI rejected the API key. Create a new key at "
+                                              "https://platform.openai.com/api-keys, put it in OPENAI_API_KEY and restart.")
+    except openai.PermissionDeniedError:
+        logger.error("OpenAI permission denied for model %s (403)", model)
+        raise AIError(status_code=503, detail=f"This OpenAI key cannot use the model '{model}'. "
+                                              "Check the key's project permissions or change the model setting.")
+    except openai.RateLimitError as exc:
+        quota = "insufficient_quota" in str(exc)
+        logger.error("OpenAI rate limit / quota: %s", exc)
+        raise AIError(status_code=503, detail="The OpenAI account has no credit left. Add billing at "
+                                              "https://platform.openai.com/settings/organization/billing."
+                      if quota else "OpenAI rate limit reached. Please try again in a minute.")
+    except openai.NotFoundError:
+        logger.error("OpenAI model not found: %s", model)
+        raise AIError(status_code=503, detail=f"OpenAI model '{model}' was not found. Check the model setting in backend/.env.")
+    except openai.BadRequestError as exc:
+        logger.error("OpenAI bad request: %s", exc)
+        raise AIError(status_code=422, detail="OpenAI could not process this input. Try a smaller or clearer file.")
+    except (openai.APITimeoutError, openai.APIConnectionError):
+        logger.exception("Could not reach OpenAI")
+        raise AIError(status_code=504, detail="Could not reach the AI service. Check the internet connection and try again.")
+    except openai.APIError:
+        logger.exception("OpenAI request failed")
+        raise AIError(status_code=502, detail="The AI service returned an error. Please try again.")
+
+
 def run_structured(system: str, content: list[dict], output: type[T], *, max_tokens: int | None = None,
                    model: str | None = None, temperature: float = 0.2) -> T:
     """Call OpenAI and return a validated instance of `output`."""
@@ -91,36 +125,11 @@ def run_structured(system: str, content: list[dict], output: type[T], *, max_tok
         params["temperature"] = temperature  # low = faithful, repeatable output; reasoning models do not accept it
 
     try:
-        response = _client().responses.parse(**params)
+        with openai_errors(model):
+            response = _client().responses.parse(**params)
     except ValueError as exc:  # pydantic ValidationError: truncated or garbled JSON (e.g. the model got stuck repeating)
         logger.error("OpenAI returned invalid structured output for %s: %s", output.__name__, str(exc)[:200])
         raise AIError(status_code=502, detail="The AI answer was cut short or garbled. Please try again.")
-    except openai.AuthenticationError:
-        logger.error("OpenAI rejected the API key (401)")
-        raise AIError(status_code=503, detail="OpenAI rejected the API key. Create a new key at "
-                                              "https://platform.openai.com/api-keys, put it in OPENAI_API_KEY and restart.")
-    except openai.PermissionDeniedError:
-        logger.error("OpenAI permission denied for model %s (403)", model)
-        raise AIError(status_code=503, detail=f"This OpenAI key cannot use the model '{model}'. "
-                                              "Check the key's project permissions or change AI_MODEL / AI_VISION_MODEL.")
-    except openai.RateLimitError as exc:
-        quota = "insufficient_quota" in str(exc)
-        logger.error("OpenAI rate limit / quota: %s", exc)
-        raise AIError(status_code=503, detail="The OpenAI account has no credit left. Add billing at "
-                                              "https://platform.openai.com/settings/organization/billing."
-                      if quota else "OpenAI rate limit reached. Please try again in a minute.")
-    except openai.NotFoundError:
-        logger.error("OpenAI model not found: %s", model)
-        raise AIError(status_code=503, detail=f"OpenAI model '{model}' was not found. Check AI_MODEL / AI_VISION_MODEL.")
-    except openai.BadRequestError as exc:
-        logger.error("OpenAI bad request: %s", exc)
-        raise AIError(status_code=422, detail="OpenAI could not process this input. Try a smaller or clearer file.")
-    except (openai.APITimeoutError, openai.APIConnectionError):
-        logger.exception("Could not reach OpenAI")
-        raise AIError(status_code=504, detail="Could not reach the AI service. Check the internet connection and try again.")
-    except openai.APIError:
-        logger.exception("OpenAI request failed")
-        raise AIError(status_code=502, detail="The AI service returned an error. Please try again.")
 
     if response.status == "incomplete":
         reason = getattr(response.incomplete_details, "reason", None)
@@ -347,7 +356,9 @@ How to answer:
 - Give general health awareness: what symptoms may mean, hygiene, nutrition, pregnancy and child care, vaccination,
   common illnesses, how to take medicines as the doctor wrote, and how to use this app (upload a prescription photo
   in Documents, see it explained and as a picture medicine chart, translate text in the AI Assistant, keep medical
-  history, share records with a care team).
+  history, share records with a care team, set medicine reminders in Medicines and add family as caregivers who
+  get an SMS for a missed dose, ask by voice on the Voice page, find first aid, helplines and nearby hospitals on
+  the Emergency page, and read health lessons for mothers, children and elders on the Learn page).
 - You are not a doctor. Never diagnose, and never name prescription medicines or doses for the user to take.
   Never tell anyone to stop, start or change a medicine; tell them to ask their doctor. Safe self-care (rest,
   fluids, ORS, hygiene) is fine.
@@ -416,7 +427,13 @@ def _language_instruction(message: str, default: str, previous_reply: str | None
             "Never refuse or apologise about a language: all six (English, Telugu, Hindi, Tamil, Kannada, Malayalam) are supported.")
 
 
-def chat_reply(messages: list[tuple[str, str]], language: str, knowledge: list[tuple[str, str]]) -> ChatReply:
+VOICE_STYLE = ("This answer will be SPOKEN ALOUD to someone who may not read. Use 2-4 short, warm spoken sentences. "
+               "No lists, no numbering, no brackets, no symbols or abbreviations; say numbers as a person would say them. "
+               "Suggestions must be short questions a person would say out loud.")
+
+
+def chat_reply(messages: list[tuple[str, str]], language: str, knowledge: list[tuple[str, str]],
+               voice: bool = False) -> ChatReply:
     """Answer the last user message, given the recent conversation as (role, text) pairs.
 
     Reply language: a language the user asks for > the script the user typed in > the selected app language."""
@@ -429,4 +446,78 @@ def chat_reply(messages: list[tuple[str, str]], language: str, knowledge: list[t
     ]
     previous_reply = next((text for role, text in reversed(messages[:-1]) if role == "assistant"), None)
     content.append({"type": "text", "text": _language_instruction(messages[-1][1], language, previous_reply)})
+    if voice:
+        content.append({"type": "text", "text": VOICE_STYLE})
     return run_structured(CHAT_RULES, content, ChatReply, max_tokens=2000, temperature=0.4)
+
+
+# ----------------------------------------------------------------------------- voice (Milestone 3)
+# Short context so the transcriber expects health words and Indian medicine names, in the speaker's language.
+TRANSCRIBE_PROMPT = ("A patient in rural India asks a health question, possibly mixing English medicine names such as "
+                     "Paracetamol, Dolo, Metformin, ORS, BP, sugar, into {language}.")
+
+
+_working_audio_model: dict[str, str] = {}  # "tts" / "stt" -> a model this API key is allowed to use
+
+
+def _audio_models(kind: str, configured: str, fallbacks: tuple[str, ...]) -> list[str]:
+    """Models to try, best first: the one that worked last time, the configured one, then widely available ones."""
+    return list(dict.fromkeys([_working_audio_model.get(kind, configured), configured, *fallbacks]))
+
+
+def _model_unavailable(exc: AIError) -> bool:
+    return exc.status_code == 503 and ("cannot use the model" in exc.detail or "was not found" in exc.detail)
+
+
+def transcribe_audio(content: bytes, filename: str, mime_type: str, language: str) -> str:
+    """Speech to text. The language hint makes Indian languages much more accurate and keeps their own script."""
+    if not ai_enabled():
+        raise AIError(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=NOT_CONFIGURED)
+    models = _audio_models("stt", settings.AI_TRANSCRIBE_MODEL, ("whisper-1",))
+    for i, model in enumerate(models):
+        try:
+            with openai_errors(model):
+                result = _client().audio.transcriptions.create(
+                    model=model, file=(filename, content, mime_type), language=language,
+                    prompt=TRANSCRIBE_PROMPT.format(language=language_name(language)), response_format="json",
+                )
+        except AIError as exc:
+            if _model_unavailable(exc) and i < len(models) - 1:
+                continue
+            if _model_unavailable(exc):
+                raise AIError(status_code=503, detail="Voice input through the server is not enabled for this OpenAI project "
+                                                      "(no speech-to-text model access). Use a browser with built-in speech "
+                                                      "recognition, such as Chrome, or enable a transcription model for the project.")
+            raise
+        _working_audio_model["stt"] = model
+        text = (getattr(result, "text", None) or "").strip()
+        logger.info("OpenAI %s transcription: %d bytes audio -> %d chars", model, len(content), len(text))
+        return text
+    return ""
+
+
+def synthesize_speech(text: str, language: str) -> bytes:
+    """Text to speech (MP3). Newer voice models also get instructions for a calm tone and natural pronunciation."""
+    if not ai_enabled():
+        raise AIError(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=NOT_CONFIGURED)
+    instructions = (f"Speak in {language_name(language)} with natural Indian pronunciation. Calm, warm and reassuring, "
+                    "like a kind nurse talking to an elderly patient. Speak slowly and clearly, with short pauses between "
+                    "sentences. Say medicine names in English.")
+    models = _audio_models("tts", settings.AI_TTS_MODEL, ("tts-1",))
+    for i, model in enumerate(models):
+        params = dict(model=model, input=text, response_format="mp3", speed=0.95,
+                      voice=settings.AI_TTS_VOICE if model.startswith("gpt-") else "nova")
+        if model.startswith("gpt-"):
+            params["instructions"] = instructions  # tts-1 does not accept instructions
+        try:
+            with openai_errors(model):
+                response = _client().audio.speech.create(**params)
+        except AIError as exc:
+            if _model_unavailable(exc) and i < len(models) - 1:
+                continue
+            raise
+        _working_audio_model["tts"] = model
+        audio = response.read() if hasattr(response, "read") else response.content
+        logger.info("OpenAI %s speech: %d chars -> %d bytes", model, len(text), len(audio))
+        return audio
+    return b""

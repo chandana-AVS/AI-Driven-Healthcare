@@ -184,6 +184,7 @@ class ChatRequest(_LangMixin):
     model_config = ConfigDict(extra="forbid")
     messages: list[ChatMessage] = Field(min_length=1, max_length=30)
     language: str = "en"
+    mode: Literal["text", "voice"] = "text"  # voice: short spoken-style answers
 
     @field_validator("messages")
     @classmethod
@@ -193,6 +194,17 @@ class ChatRequest(_LangMixin):
         if len(v[-1].content) > 2000:
             raise ValueError("Please keep your message under 2000 characters")
         return v
+
+
+class SpeakRequest(_LangMixin):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=2500)
+    language: str = "en"
+
+
+class TranscriptionOut(BaseModel):
+    text: str
+    language: str
 
 
 class AnalysisRequest(_LangMixin):
@@ -232,6 +244,9 @@ class AIStatus(BaseModel):
     enabled: bool
     model: str
     daily_limit: int
+    voice_provider: str = "none"  # sarvam / openai / none
+    voice_input: Literal["server", "browser"] = "browser"  # who should turn speech into text
+    voice_output: bool = False
 
 
 class AnalysisSummary(BaseModel):

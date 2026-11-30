@@ -50,9 +50,43 @@ class Settings(BaseSettings):
     AI_TIMEOUT_SECONDS: int = 300
     AI_DAILY_LIMIT_PER_USER: int = 100   # AI requests per user per 24 hours
 
+    # --- Voice (Milestone 3): speech-to-text and text-to-speech -----------------------------------
+    AI_TRANSCRIBE_MODEL: str = "gpt-4o-mini-transcribe"
+    AI_TTS_MODEL: str = "gpt-4o-mini-tts"
+    AI_TTS_VOICE: str = "coral"
+    VOICE_MAX_UPLOAD_MB: int = 10
+
+    # Sarvam AI (https://dashboard.sarvam.ai): Indian voices that sound like local speakers, and speech-to-text
+    # built for Indian languages. When SARVAM_API_KEY is set it is used for voice; OpenAI stays as the fallback.
+    VOICE_PROVIDER: str = "auto"          # auto = sarvam if SARVAM_API_KEY is set, else openai
+    SARVAM_API_KEY: str = Field(default="", repr=False)
+    SARVAM_TTS_MODEL: str = "bulbul:v3"   # v3 covers all six languages (v4-flash has no Malayalam voices yet)
+    SARVAM_TTS_SPEAKER: str = "ishita"    # calm female voice; any bulbul:v3 speaker name works
+    SARVAM_TTS_PACE: float = 0.9          # slightly slower than normal: easier for elderly listeners
+    SARVAM_TTS_TEMPERATURE: float = 0.35  # lower = steadier, more composed delivery
+    SARVAM_STT_MODEL: str = "saaras:v4"
+    VOICE_CACHE_DIR: str = "storage/voice_cache"  # generated speech, reused for identical text
+
+    # --- Medication reminders (Milestone 3) -------------------------------------------------------
+    # Reminder times are wall-clock times for the patient. India has one time zone and no daylight saving,
+    # so a fixed offset (IST = UTC+5:30) is exact and needs no time-zone database.
+    LOCAL_UTC_OFFSET_MINUTES: int = 330
+    MISSED_DOSE_GRACE_MINUTES: int = 60   # a dose not marked within this time is "missed"; caregivers are told
+    REMINDER_SWEEP_SECONDS: int = 60      # how often the background check runs; 0 switches it off
+    EMERGENCY_ALERTS_PER_HOUR: int = 5
+
     @property
     def ai_api_key(self) -> str:
         return self.OPENAI_API_KEY.strip().strip('"').strip("'")
+
+    @property
+    def sarvam_api_key(self) -> str:
+        return self.SARVAM_API_KEY.strip().strip('"').strip("'")
+
+    @property
+    def voice_cache_dir(self) -> Path:
+        path = Path(self.VOICE_CACHE_DIR)
+        return path if path.is_absolute() else BASE_DIR / path
 
     @property
     def cors_origins_list(self) -> list[str]:
