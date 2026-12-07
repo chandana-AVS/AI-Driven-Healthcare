@@ -73,7 +73,7 @@ export default function Profile() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('profile.title')} subtitle={t('profile.subtitle')} />
+      <PageHeader badge={t('profile.badge')} title={t('profile.title')} subtitle={t('profile.subtitle')} />
 
       <form onSubmit={saveAccount} className="card space-y-4">
         <h2 className="text-lg font-semibold">{t('profile.personalInfo')}</h2>

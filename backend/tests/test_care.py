@@ -253,7 +253,7 @@ def test_transcribe(client, patient, ai_key, monkeypatch):
     res = client.post(f"{API}/ai/voice/transcribe", headers=patient["headers"], data={"language": "te"},
                       files={"file": ("clip.webm", audio, "audio/webm;codecs=opus")})
     assert res.status_code == 200, res.text
-    assert res.json() == {"text": "నాకు జ్వరం ఉంది", "language": "te"}
+    assert res.json() == {"text": "నాకు జ్వరం ఉంది", "language": "te", "detected": False}
     assert seen == {"filename": "voice.webm", "mime": "audio/webm", "language": "te"}
 
     h = patient["headers"]
@@ -277,7 +277,7 @@ def test_speak_and_voice_chat(client, patient, ai_key, monkeypatch):
 
     seen = {}
 
-    def fake_chat(messages, language, knowledge, voice=False):
+    def fake_chat(messages, language, knowledge, voice=False, auto_language=False):
         seen["voice"] = voice
         from app.schemas.ai import ChatReply
         return ChatReply(reply_language="en", reply="Drink water.", is_emergency=False, suggestions=[])
@@ -375,8 +375,8 @@ def test_speech_falls_back_to_an_allowed_model(ai_key, monkeypatch):
     monkeypatch.setattr(ai_service, "_client", lambda: fake)
     monkeypatch.setattr(ai_service, "_working_audio_model", {})
     assert ai_service.synthesize_speech("Hello", "en") == b"mp3"
-    assert [c["model"] for c in calls] == ["gpt-4o-mini-tts", "tts-1"]
-    assert "instructions" in calls[0] and "instructions" not in calls[1]
+    assert [c["model"] for c in calls] == ["gpt-4o-mini-tts", "tts-1-hd", "tts-1"]  # -hd tried first: clearer audio
+    assert "instructions" in calls[0] and "instructions" not in calls[2]
     calls.clear()
     assert ai_service.synthesize_speech("Hello again", "en") == b"mp3"
     assert [c["model"] for c in calls] == ["tts-1"]  # remembered

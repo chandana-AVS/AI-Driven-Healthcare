@@ -23,14 +23,14 @@ export default function LanguageSelector({ value, onChange, disabled, compact = 
             aria-checked={active}
             disabled={disabled}
             onClick={() => onChange(l.code)}
-            className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition ${active
-              ? 'border-brand-600 bg-brand-50 ring-2 ring-brand-200'
-              : 'border-slate-200 bg-surface hover:border-slate-300'}`}
+            className={`flex items-center gap-2 rounded-2xl border-2 border-ink px-4 py-3 text-left transition ${active
+              ? 'bg-marigold-400 text-on-accent shadow-[3px_3px_0_0_var(--color-shadow)]'
+              : 'bg-surface hover:bg-slate-100'}`}
           >
-            <Languages className={`h-4 w-4 shrink-0 ${active ? 'text-brand-700' : 'text-slate-400'}`} />
+            
             <span>
-              <span className="block text-base font-semibold leading-tight text-slate-900">{l.native}</span>
-              <span className="block text-xs text-slate-500">{l.name}</span>
+              <span className={`block font-display text-xl font-bold leading-tight ${active ? '' : 'text-slate-900'}`}>{l.native}</span>
+              <span className={`block text-sm ${active ? '' : 'text-slate-600'}`}>{l.name}</span>
             </span>
           </button>
         )

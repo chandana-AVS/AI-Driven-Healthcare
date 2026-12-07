@@ -1,5 +1,5 @@
 {
-  "chat.open": "Ramu",
+  "chat.open": "Aasha",
   "chat.close": "Close chat",
   "chat.title": "Health Helper",
   "chat.subtitle": "Ask in your own language",
@@ -19,5 +19,18 @@
   "chat.starter.medicine": "How do I read 1-0-1 on my prescription?",
   "chat.starter.diet": "What should I eat if I have diabetes?",
   "chat.starter.upload": "How do I upload my prescription?",
-  "home.chatCta": "Chat with Health Helper"
+  "home.chatCta": "Chat with Health Helper",
+  "history.title": "Your past conversations",
+  "history.short": "History",
+  "history.subtitle": "Saved to your account. Open one to read it again or carry on asking.",
+  "history.loading": "Loading your conversations…",
+  "history.empty": "No saved conversations yet. Your questions will appear here.",
+  "history.loadFailed": "Could not load your chat history. Please try again.",
+  "history.deleteFailed": "Could not delete this conversation. Please try again.",
+  "history.delete": "Delete conversation",
+  "history.confirmDelete": "Delete “{title}”? This cannot be undone.",
+  "history.messages": "{count} messages",
+  "history.back": "Back to chat",
+  "history.mode.voice": "Asked by voice",
+  "history.mode.text": "Typed chat"
 }

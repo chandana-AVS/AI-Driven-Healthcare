@@ -65,6 +65,13 @@ class Settings(BaseSettings):
     SARVAM_TTS_PACE: float = 0.9          # slightly slower than normal: easier for elderly listeners
     SARVAM_TTS_TEMPERATURE: float = 0.35  # lower = steadier, more composed delivery
     SARVAM_STT_MODEL: str = "saaras:v4"
+    # Murf AI (https://murf.ai/api): studio-quality speaking voices. When MURF_API_KEY is set it reads answers aloud;
+    # listening (speech-to-text) stays with Sarvam / OpenAI, because Murf only makes speech.
+    MURF_API_KEY: str = Field(default="", repr=False)
+    MURF_VOICE_GENDER: str = "Female"     # preferred voice when picking one per language automatically
+    MURF_VOICES: str = ""                 # optional fixed voices, e.g. "te=te-IN-xyz,hi=hi-IN-abc" (see /v1/speech/voices)
+    MURF_RATE: int = -8                   # -50..50; slightly slower than normal is easier for elderly listeners
+    MURF_PITCH: int = 0                   # -50..50
     VOICE_CACHE_DIR: str = "storage/voice_cache"  # generated speech, reused for identical text
 
     # --- Medication reminders (Milestone 3) -------------------------------------------------------
@@ -82,6 +89,10 @@ class Settings(BaseSettings):
     @property
     def sarvam_api_key(self) -> str:
         return self.SARVAM_API_KEY.strip().strip('"').strip("'")
+
+    @property
+    def murf_api_key(self) -> str:
+        return self.MURF_API_KEY.strip().strip('"').strip("'")
 
     @property
     def voice_cache_dir(self) -> Path:

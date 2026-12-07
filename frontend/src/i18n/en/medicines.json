@@ -1,10 +1,9 @@
 {
   "nav.medicines": "Medicines",
-  "nav.voice": "Voice",
-  "nav.learn": "Learn",
+  "nav.voice": "Ask by Voice",
+  "nav.learn": "Health Guide",
   "nav.emergency": "Emergency",
   "nav.more": "More",
-
   "dashboard.today.title": "Today's medicines",
   "dashboard.today.all": "All medicines",
   "dashboard.today.empty": "Add your medicines and we will remind you when it is time to take them.",
@@ -13,16 +12,13 @@
   "dashboard.voice.text": "Speak your health question in your language.",
   "dashboard.emergency.title": "Emergency help",
   "dashboard.emergency.text": "Call 108, alert your family, first aid.",
-
   "worker.meds.today": "Medicines today",
-
   "insight.remindersTitle": "Never miss a dose",
   "insight.remindersText": "Turn these medicines into daily reminders. You can check the times before saving.",
   "insight.remindersButton": "Set reminders",
-
   "meds.eyebrow": "Medicine reminders",
-  "meds.title": "My medicines",
-  "meds.subtitle": "Your daily medicine plan. Mark each dose when you take it. If a dose is missed, your caregivers can be told by SMS.",
+  "meds.title": "Medicines",
+  "meds.subtitle": "The right tablet at the right time. We ring, speak and tell your family if one is missed.",
   "meds.addMedicine": "Add medicine",
   "meds.today": "Today",
   "meds.dueNow": "Take now",
@@ -35,6 +31,8 @@
   "meds.part.night": "Night",
   "meds.whenNeeded": "Only when needed",
   "meds.thisWeek": "This week",
+  "meds.streak": "{n}-day streak",
+  "meds.streakHint": "Days in a row with every medicine taken. Keep it going!",
   "meds.weekHint": "Doses taken on time over the last 7 days.",
   "meds.weekEmpty": "Your week will show here once doses are due.",
   "meds.fromPrescriptionTitle": "From your prescription",
@@ -112,7 +110,6 @@
   "meds.instructionsPlaceholder": "For example: with a full glass of water",
   "meds.notifyCaregivers": "Tell my caregivers if I miss it",
   "meds.notifyCaregiversHint": "An SMS goes to your caregivers about an hour after a missed dose.",
-
   "meds.import.eyebrow": "From your prescription",
   "meds.import.title": "Check and add these medicines",
   "meds.import.subtitle": "The AI read these from your prescription. Check the names and times, untick anything you do not take, then add them.",
@@ -121,7 +118,6 @@
   "meds.import.days": "{n} days",
   "meds.import.note": "Times are suggestions (morning 8:00, afternoon 2:00, night 8:00). You can change them later. Always follow what your doctor wrote.",
   "meds.import.add": "Add {n} medicines",
-
   "care.title": "Caregivers",
   "care.subtitle": "Family or neighbours who get an SMS if you miss a dose or ask for help.",
   "care.add": "Add caregiver",
@@ -138,19 +134,18 @@
   "care.remove": "Remove",
   "care.confirmRemove": "Remove {name} as a caregiver?",
   "care.smsNote": "Tell your caregivers before adding them. Messages are short and are sent only for missed doses and emergencies.",
-
   "reminder.title": "Time for your medicine",
   "reminder.subtitle": "Take it as your doctor wrote.",
   "reminder.dismiss": "Close reminder",
   "reminder.spoken": "It is time to take your medicine: {medicines}.",
   "reminder.takenAll": "Taken all",
   "reminder.later": "Later",
-
   "notif.title": "Notifications",
   "notif.openMedicines": "My medicines",
   "notif.empty": "Nothing new.",
   "notif.missedDose": "{medicines} at {time} was not marked as taken.",
   "notif.caregiversTold": "{names} was told by SMS.",
   "notif.emergencySent": "Emergency alert sent to {names}.",
-  "notif.emergencyFailed": "The emergency alert could not be sent. Please call directly."
+  "notif.emergencyFailed": "The emergency alert could not be sent. Please call directly.",
+  "notif.guest": "Log in to see your medicine reminders, missed-dose alerts and family alerts here."
 }

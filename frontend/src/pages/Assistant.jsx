@@ -222,13 +222,13 @@ export default function Assistant() {
   const Panel = { translate: TranslatePanel, simplify: SimplifyPanel, extract: ExtractPanel, symptoms: SymptomPanel }[tab]
   return (
     <div className="space-y-6">
-      <PageHeader title={t('assistant.title')}
+      <PageHeader badge={t('assistant.badge')} title={t('assistant.title')}
         subtitle={t('assistant.subtitle')} />
       <AiStatusNotice status={status} />
-      <div className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1">
+      <div className="flex flex-wrap gap-2.5">
         {TABS.map(([key, label, Icon]) => (
           <button key={key} onClick={() => setParams({ tab: key })}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${tab === key ? 'bg-surface text-brand-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>
+            className={`${tab === key ? 'chip-active' : 'chip'} px-5 py-2 text-base`}>
             <Icon className="h-4 w-4" /><span>{t(label)}</span>
           </button>
         ))}

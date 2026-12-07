@@ -345,7 +345,7 @@ def translate_content(title: str, body: str, target_language: str) -> ContentTra
 
 
 # ----------------------------------------------------------------------------- chatbot
-CHAT_RULES = """You are the friendly health helper chatbot of "Rural Health Assistant", a healthcare app for rural communities in India.
+CHAT_RULES = """You are the friendly health helper chatbot of "Sehat Saathi" (health companion), a healthcare app for rural communities in India.
 You talk with patients, families, ASHA workers and nurses who may have little schooling and no medical training.
 
 How to answer:
@@ -400,7 +400,7 @@ def detect_script_language(text: str) -> str | None:
     return code if count and count >= latin * 0.5 else None
 
 
-def _language_instruction(message: str, default: str, previous_reply: str | None) -> str:
+def _language_instruction(message: str, default: str, previous_reply: str | None, auto: bool = False) -> str:
     def name(code: str) -> str:
         info = LANGUAGE_NAMES.get(code, {"name": code, "native": code})
         script = "" if code == "en" else f", in {info['name']} script like \"{info['native']}\", not in English letters"
@@ -410,6 +410,21 @@ def _language_instruction(message: str, default: str, previous_reply: str | None
     if detected:
         return (f"The user wrote this message in {LANGUAGE_NAMES[detected]['name']}. Write the reply and the suggestions in "
                 f"{name(detected)}, unless user_message itself asks for a different language: then use that one.")
+    if auto:
+        # Automatic language: answer in the language the user actually used, whatever the app is set to.
+        return ("First set reply_language, then write the reply and the suggestions in that language. Reply in the "
+                "language the user is speaking in user_message, not in a fixed app language:\n"
+                "1. LANGUAGE REQUEST (always wins): if user_message asks for a language (\"in English\", \"Telugu lo "
+                "cheppu\", \"hindi mein batao\"), use that one; if it is only such a request, answer the previous "
+                "question again in that language.\n"
+                "2. Otherwise work out the language of user_message itself. Plain English -> English. An Indian language "
+                "typed in English letters (for example \"naaku jwaram undi\" = Telugu, \"mujhe bukhar hai\" = Hindi, "
+                "\"enakku kaichal\" = Tamil, \"nanage jvara ide\" = Kannada, \"enikku pani undu\" = Malayalam) -> that "
+                "language, written in its own script. English medicine names inside an Indian-language sentence do not "
+                "make it English.\n"
+                f"3. Only if user_message is too short to tell (\"ok\", \"hmm\", a name), use {name(default)}.\n"
+                "Never refuse or apologise about a language: all six (English, Telugu, Hindi, Tamil, Kannada, Malayalam) "
+                "are supported.")
     # The conversation moved away from the app language (the user asked for another one): stay there.
     current = default
     if previous_reply is not None:
@@ -433,10 +448,11 @@ VOICE_STYLE = ("This answer will be SPOKEN ALOUD to someone who may not read. Us
 
 
 def chat_reply(messages: list[tuple[str, str]], language: str, knowledge: list[tuple[str, str]],
-               voice: bool = False) -> ChatReply:
+               voice: bool = False, auto_language: bool = False) -> ChatReply:
     """Answer the last user message, given the recent conversation as (role, text) pairs.
 
-    Reply language: a language the user asks for > the script the user typed in > the selected app language."""
+    Reply language: a language the user asks for > the script the user typed in > the selected app language.
+    With auto_language the language of the message itself wins over the app language (`language` is the fallback)."""
     history = "\n\n".join(f"{'User' if role == 'user' else 'Assistant'}: {text}" for role, text in messages[:-1])
     kb = "\n\n".join(f"### {title}\n{body[:2000]}" for title, body in knowledge) or "(no matching articles)"
     content = [
@@ -445,7 +461,7 @@ def chat_reply(messages: list[tuple[str, str]], language: str, knowledge: list[t
         _text_block("user_message", messages[-1][1]),
     ]
     previous_reply = next((text for role, text in reversed(messages[:-1]) if role == "assistant"), None)
-    content.append({"type": "text", "text": _language_instruction(messages[-1][1], language, previous_reply)})
+    content.append({"type": "text", "text": _language_instruction(messages[-1][1], language, previous_reply, auto_language)})
     if voice:
         content.append({"type": "text", "text": VOICE_STYLE})
     return run_structured(CHAT_RULES, content, ChatReply, max_tokens=2000, temperature=0.4)
@@ -469,17 +485,24 @@ def _model_unavailable(exc: AIError) -> bool:
     return exc.status_code == 503 and ("cannot use the model" in exc.detail or "was not found" in exc.detail)
 
 
-def transcribe_audio(content: bytes, filename: str, mime_type: str, language: str) -> str:
-    """Speech to text. The language hint makes Indian languages much more accurate and keeps their own script."""
+AUTO_TRANSCRIBE_PROMPT = ("A patient in rural India asks a health question in English, Telugu, Hindi, Tamil, Kannada or "
+                          "Malayalam, possibly mixing in English medicine names such as Paracetamol, Dolo, Metformin, "
+                          "ORS, BP, sugar. Write Indian languages in their own script.")
+
+
+def transcribe_audio(content: bytes, filename: str, mime_type: str, language: str | None) -> str:
+    """Speech to text. The language hint makes Indian languages much more accurate and keeps their own script.
+    language=None lets the model recognise the spoken language by itself."""
     if not ai_enabled():
         raise AIError(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=NOT_CONFIGURED)
     models = _audio_models("stt", settings.AI_TRANSCRIBE_MODEL, ("whisper-1",))
+    hint = ({"language": language, "prompt": TRANSCRIBE_PROMPT.format(language=language_name(language))} if language
+            else {"prompt": AUTO_TRANSCRIBE_PROMPT})
     for i, model in enumerate(models):
         try:
             with openai_errors(model):
                 result = _client().audio.transcriptions.create(
-                    model=model, file=(filename, content, mime_type), language=language,
-                    prompt=TRANSCRIBE_PROMPT.format(language=language_name(language)), response_format="json",
+                    model=model, file=(filename, content, mime_type), response_format="json", **hint,
                 )
         except AIError as exc:
             if _model_unavailable(exc) and i < len(models) - 1:
@@ -503,7 +526,7 @@ def synthesize_speech(text: str, language: str) -> bytes:
     instructions = (f"Speak in {language_name(language)} with natural Indian pronunciation. Calm, warm and reassuring, "
                     "like a kind nurse talking to an elderly patient. Speak slowly and clearly, with short pauses between "
                     "sentences. Say medicine names in English.")
-    models = _audio_models("tts", settings.AI_TTS_MODEL, ("tts-1",))
+    models = _audio_models("tts", settings.AI_TTS_MODEL, ("tts-1-hd", "tts-1"))  # -hd: clearer audio
     for i, model in enumerate(models):
         params = dict(model=model, input=text, response_format="mp3", speed=0.95,
                       voice=settings.AI_TTS_VOICE if model.startswith("gpt-") else "nova")

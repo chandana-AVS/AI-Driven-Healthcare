@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import ChatWidget from './components/ChatWidget'
 import Footer from './components/Footer'
-import Navbar from './components/Navbar'
+import AppShell from './components/Navbar'
 import ProtectedRoute from './components/ProtectedRoute'
 import { ReminderCenter } from './components/reminders'
 import AdminDashboard from './pages/AdminDashboard'
@@ -27,9 +27,8 @@ import WorkerPatientView from './pages/WorkerPatientView'
 
 export default function App() {
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar />
-      <main className="mx-auto w-full min-w-0 max-w-[1880px] flex-1 px-4 py-8 sm:px-6 lg:px-10">
+    <AppShell>
+      <main className="mx-auto w-full min-w-0 max-w-[1200px] px-4 pb-10 pt-5 sm:px-6 sm:pt-8 lg:px-10">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
@@ -73,6 +72,6 @@ export default function App() {
       <Footer />
       <ChatWidget />
       <ReminderCenter />
-    </div>
+    </AppShell>
   )
 }

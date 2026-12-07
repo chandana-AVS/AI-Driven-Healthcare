@@ -15,7 +15,7 @@ from app.services.sms_service import SMSError, send_sms
 
 logger = logging.getLogger("notifications")
 
-APP = "Rural Health Assistant"
+APP = "Sehat Saathi"
 
 MISSED_DOSE_SMS = {
     "en": "{app}: {patient} has not marked {medicine} (due {time}) as taken. Please check on them.",

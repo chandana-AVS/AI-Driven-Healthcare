@@ -1,157 +1,152 @@
-import { ArrowRight, BookOpen, CalendarCheck, ClipboardList, FileText, Languages, Mic, Plus, Siren, Users } from 'lucide-react'
+import {
+  AlertTriangle, BookOpen, Check, ChevronRight, Clock, FolderHeart, Languages, Loader2, Mic, Pill, Plus, Siren, Stethoscope,
+} from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import DocumentCard from '../components/DocumentCard'
-import { DayProgress, DoseRow, useToday } from '../components/medicines'
+import { StreakBadge, foodLabel, formatTime, markDose, useToday } from '../components/medicines'
 import ForYou from '../components/recommendations'
-import HistoryTimeline from '../components/HistoryTimeline'
-import UploadForm from '../components/UploadForm'
-import { Alert, EmptyState, MedicalDisclaimer, PageHeader, Spinner, StatCard } from '../components/ui'
+import { Spinner } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useAsync } from '../hooks/useAsync'
-import { contentApi, patientApi } from '../services/api'
-import { formatDate, labelFor, languageLabel } from '../utils/constants'
 import { t } from '../i18n'
+import { medicationApi } from '../services/api'
 
+/** Patient home: hero, today's medicines, big task tiles, and personal suggestions. */
 export default function PatientDashboard() {
   const { user } = useAuth()
-  const profile = useAsync(() => patientApi.me(), [])
-  const docs = useAsync(() => patientApi.documents(), [])
-  const history = useAsync(() => patientApi.history(), [])
-  const access = useAsync(() => patientApi.accessList(), [])
-  const content = useAsync(() => contentApi.list({ language: user.preferred_language }), [user.preferred_language])
-
-  const refresh = () => { docs.reload(); history.reload() }
-  const p = profile.data?.profile
-  const activeGrants = access.data?.filter((g) => g.access_status === 'ACTIVE').length
-
   return (
-    <div className="space-y-8">
-      <PageHeader title={t('dashboard.patient.greeting', { name: user.full_name.split(' ')[0] })} subtitle={t('dashboard.patient.subtitle')} />
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <TodayCard />
-        <div className="grid gap-4">
-          <Link to="/voice" className="card group flex items-center gap-4 bg-gradient-to-br from-deep to-deep-2 text-on-deep transition hover:-translate-y-0.5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-on-deep-accent text-deep"><Mic className="h-6 w-6" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-display text-lg font-bold">{t('dashboard.voice.title')}</span>
-              <span className="block text-sm text-on-deep-muted">{t('dashboard.voice.text')}</span>
-            </span>
-            <ArrowRight className="h-5 w-5 text-on-deep-muted transition group-hover:translate-x-0.5" />
-          </Link>
-          <Link to="/emergency" className="card group flex items-center gap-4 border-red-200 bg-red-50/60 transition hover:-translate-y-0.5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-600 text-white"><Siren className="h-6 w-6" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-display text-lg font-bold text-red-900">{t('dashboard.emergency.title')}</span>
-              <span className="block text-sm text-red-800">{t('dashboard.emergency.text')}</span>
-            </span>
-            <ArrowRight className="h-5 w-5 text-red-400 transition group-hover:translate-x-0.5" />
-          </Link>
-        </div>
-      </div>
-
+    <div className="space-y-12">
+      <Hero name={user.full_name.split(' ')[0]} />
+      <TodayMedicines />
+      <TaskTiles />
       <ForYou />
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={FileText} label={t('dashboard.patient.stat.documents')} value={docs.data?.total} />
-        <StatCard icon={ClipboardList} label={t('dashboard.patient.stat.historyEntries')} value={history.data?.entries.length} tone="sky" />
-        <StatCard icon={Users} label={t('dashboard.patient.stat.careTeam')} value={activeGrants} tone="violet" />
-        <StatCard icon={Languages} label={t('dashboard.patient.stat.preferredLanguage')} value={languageLabel(user.preferred_language).split(' ')[0]} tone="amber" />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="card lg:col-span-1">
-          <h2 className="text-lg font-semibold">{t('dashboard.patient.profileSummary')}</h2>
-          {profile.loading ? <Spinner /> : (
-            <dl className="mt-3 space-y-2 text-sm">
-              {[
-                [t('dashboard.patient.profile.name'), user.full_name], [t('dashboard.patient.profile.email'), user.email || '—'], [t('dashboard.patient.profile.phone'), user.phone || '—'],
-                [t('dashboard.patient.profile.language'), languageLabel(user.preferred_language)],
-                [t('dashboard.patient.profile.dateOfBirth'), formatDate(p?.date_of_birth)], [t('dashboard.patient.profile.gender'), p?.gender || '—'],
-                [t('dashboard.patient.profile.emergencyContact'), p?.emergency_contact_name ? `${p.emergency_contact_name} (${p.emergency_contact_phone || '—'})` : '—'],
-              ].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3"><dt className="text-slate-500">{k}</dt><dd className="text-right font-medium text-slate-800">{v}</dd></div>
-              ))}
-            </dl>
-          )}
-          <Link to="/profile" className="btn-secondary mt-4 w-full">{t('dashboard.patient.editProfile')}</Link>
-        </div>
-        <div className="lg:col-span-2"><UploadForm uploadFn={patientApi.upload} onUploaded={refresh} /></div>
-      </div>
-
-      <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-semibold">{t('dashboard.patient.recentDocuments')}</h2>
-          <Link to="/documents" className="text-sm font-semibold text-brand-700 hover:underline">{t('dashboard.patient.viewAll')}</Link>
-        </div>
-        {docs.loading ? <Spinner /> : docs.error ? <Alert type="error">{docs.error}</Alert> : docs.data.items.length === 0 ? (
-          <EmptyState icon={FileText} title={t('dashboard.patient.noDocuments.title')}>{t('dashboard.patient.noDocuments.body')}</EmptyState>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {docs.data.items.slice(0, 3).map((d) => <DocumentCard key={d.id} doc={d} onDeleted={refresh} />)}
-          </div>
-        )}
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">{t('dashboard.patient.medicalHistory')}</h2>
-            <Link to="/history" className="text-sm font-semibold text-brand-700 hover:underline">{t('dashboard.patient.fullHistory')}</Link>
-          </div>
-          {history.loading ? <Spinner /> : <HistoryTimeline entries={history.data?.entries.slice(0, 4)} />}
-        </section>
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">{t('dashboard.patient.healthInfo')}</h2>
-            <Link to="/health-info" className="text-sm font-semibold text-brand-700 hover:underline">{t('dashboard.patient.browseAll')}</Link>
-          </div>
-          {content.loading ? <Spinner /> : content.data?.length ? (
-            <div className="space-y-3">
-              {content.data.slice(0, 3).map((c) => (
-                <Link key={c.id} to={`/health-info?open=${c.id}`} className="card block transition hover:border-brand-300">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-brand-700">{labelFor(c.category)}</div>
-                  <div className="font-semibold">{c.title}</div>
-                  <p className="mt-1 line-clamp-2 text-sm text-slate-600">{c.body}</p>
-                </Link>
-              ))}
-              <MedicalDisclaimer />
-            </div>
-          ) : (
-            <EmptyState icon={BookOpen} title={t('dashboard.patient.noArticles.title')}>
-              <Link to="/health-info" className="text-brand-700 hover:underline">{t('dashboard.patient.noArticles.link')}</Link>
-            </EmptyState>
-          )}
-        </section>
-      </div>
     </div>
   )
 }
 
-function TodayCard() {
-  const today = useToday()
-  const doses = today.data?.doses || []
-  const open = doses.filter((d) => d.status === 'DUE' || d.status === 'MISSED' || d.status === 'UPCOMING').slice(0, 3)
+export function Hero({ name, actions }) {
   return (
-    <section className="card p-6 lg:col-span-2">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-xl font-semibold"><CalendarCheck className="h-5 w-5 text-brand-600" />{t('dashboard.today.title')}</h2>
-          {today.data && doses.length > 0 && <div className="mt-3 w-64 max-w-full"><DayProgress adherence={today.data.adherence} /></div>}
+    <section className="outlined grid overflow-hidden bg-deep-2 lg:grid-cols-[1.12fr_1fr]">
+      <div className="flex flex-col justify-center gap-4 p-6 sm:gap-5 sm:p-10">
+        {name && <p className="font-display text-lg font-bold text-marigold-400">{t('dashboard.hero.greeting', { name })} 🙏</p>}
+        <h1 className="text-[2.1rem] leading-[1.05] sm:text-5xl xl:text-6xl" style={{ color: 'var(--color-on-deep)' }}>
+          {t('dashboard.hero.title')}
+        </h1>
+        <p className="max-w-lg text-base text-on-deep/90 sm:text-lg">{t('dashboard.hero.text')}</p>
+        <div className="flex flex-wrap gap-3 pt-1">
+          {actions || (
+            <>
+              <Link to="/voice" className="btn-accent px-6 py-3 text-base"><Mic className="h-5 w-5" />{t('dashboard.hero.speak')}</Link>
+              <Link to="/assistant" className="btn-secondary px-6 py-3 text-base"><Languages className="h-5 w-5" />{t('dashboard.hero.explain')}</Link>
+            </>
+          )}
         </div>
-        <Link to="/medications" className="text-sm font-semibold text-brand-700 hover:underline">{t('dashboard.today.all')}</Link>
       </div>
-      <div className="mt-4">
-        {!today.data ? <Spinner /> : doses.length === 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-4">
-            <p className="text-sm text-slate-600">{t('dashboard.today.empty')}</p>
-            <Link to="/medications" className="btn-primary"><Plus className="h-4 w-4" />{t('meds.addMedicine')}</Link>
-          </div>
-        ) : open.length === 0 ? (
-          <p className="rounded-2xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800">{t('dashboard.today.allDone')}</p>
-        ) : (
-          <div className="space-y-2">{open.map((d) => <DoseRow key={`${d.schedule_id}${d.dose_time}`} dose={d} onChange={today.setData} compact />)}</div>
-        )}
+      <img src="/hero-village-care.jpg" alt={t('dashboard.hero.imageAlt')}
+        className="h-64 w-full border-t-2 border-ink object-cover sm:h-80 lg:h-full lg:border-l-2 lg:border-t-0" />
+    </section>
+  )
+}
+
+// ------------------------------------------------------------------ today's medicines
+const DOSE_TONE = {
+  TAKEN: ['bg-leaf', Check, 'meds.status.TAKEN'],
+  MISSED: ['bg-rose', AlertTriangle, 'meds.status.MISSED'],
+  DUE: ['bg-sun', Clock, 'meds.status.DUE'],
+  NEXT: ['bg-sun', Clock, 'meds.next'],
+  UPCOMING: ['bg-surface', Clock, 'meds.status.UPCOMING'],
+  SKIPPED: ['bg-slate-100', Clock, 'meds.status.SKIPPED'],
+}
+
+function TodayMedicines() {
+  const today = useToday()
+  const month = useAsync(() => medicationApi.adherence(30), [today.data?.adherence.taken])
+  const doses = today.data?.doses || []
+  const nextIndex = doses.findIndex((d) => d.status === 'UPCOMING')
+  return (
+    <section>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl sm:text-3xl">{t('dashboard.today.title')}</h2>
+          <p className="text-slate-600">{t('dashboard.today.sub')}</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <StreakBadge days={month.data?.days} />
+          <Link to="/medications" className="inline-flex items-center font-display font-bold text-brand-700 hover:underline">
+            {t('dashboard.today.seeAll')}<ChevronRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </div>
+      {!today.data ? <Spinner /> : doses.length === 0 ? (
+        <div className="card flex flex-wrap items-center justify-between gap-4 bg-sun">
+          <p className="font-medium text-on-pastel">{t('dashboard.today.empty')}</p>
+          <Link to="/medications" className="btn-primary"><Plus className="h-4 w-4" />{t('meds.addMedicine')}</Link>
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {doses.map((d, i) => (
+            <DoseTile key={`${d.schedule_id}${d.dose_time}`} dose={d} next={i === nextIndex} onChange={today.setData} />
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function DoseTile({ dose, next, onChange }) {
+  const [busy, setBusy] = useState(false)
+  const [bg, Icon, label] = DOSE_TONE[dose.status === 'UPCOMING' && next ? 'NEXT' : dose.status]
+  const canMark = dose.status === 'DUE' || dose.status === 'MISSED'
+  const mark = async () => {
+    setBusy(true)
+    try { onChange(await markDose(dose, 'TAKEN')) } finally { setBusy(false) }
+  }
+  const plain = bg === 'bg-surface' || bg === 'bg-slate-100'
+  return (
+    <article className={`outlined flex flex-col gap-1 p-4 ${plain ? 'text-slate-900' : 'text-on-pastel'} ${bg}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-display text-base font-bold">{formatTime(dose.dose_time)}</span>
+        <span className="inline-flex items-center gap-1 rounded-full border-2 border-ink bg-surface px-2 py-0.5 text-xs font-bold text-slate-900">
+          <Icon className="h-3.5 w-3.5" />{t(label)}
+        </span>
+      </div>
+      <p className="font-display text-2xl font-extrabold leading-tight">{dose.name}</p>
+      <p className="text-sm">{[dose.dosage, foodLabel(dose.food)].filter(Boolean).join(' · ')}</p>
+      {canMark && (
+        <button type="button" onClick={mark} disabled={busy} className="btn-secondary mt-2 self-start px-3.5 py-1.5 text-xs">
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+          {dose.status === 'MISSED' ? t('meds.takenLate') : t('meds.taken')}
+        </button>
+      )}
+    </article>
+  )
+}
+
+// ------------------------------------------------------------------ big task tiles
+export const TASKS = [
+  { to: '/assistant', key: 'explain', icon: Languages, bg: 'bg-sun' },
+  { to: '/documents', key: 'records', icon: FolderHeart, bg: 'bg-leaf' },
+  { to: '/medications', key: 'medicines', icon: Pill, bg: 'bg-sky' },
+  { to: '/assistant?tab=symptoms', key: 'symptoms', icon: Stethoscope, bg: 'bg-rose' },
+  { to: '/learn', key: 'guide', icon: BookOpen, bg: 'bg-clay' },
+  { to: '/emergency', key: 'emergency', icon: Siren, bg: 'bg-rose' },
+]
+
+export function TaskTiles({ tasks = TASKS }) {
+  return (
+    <section>
+      <h2 className="text-2xl sm:text-3xl">{t('dashboard.need.title')}</h2>
+      <p className="mb-5 text-slate-600">{t('dashboard.need.text')}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {tasks.map(({ to, key, icon: Icon, bg }) => (
+          <Link key={key} to={to} className={`tile text-on-pastel ${bg}`}>
+            <span className="icon-ring h-14 w-14"><Icon className="h-6 w-6" /></span>
+            <span className="min-w-0">
+              <span className="block font-display text-xl font-bold leading-tight">{t(`dashboard.tile.${key}.title`)}</span>
+              <span className="block text-[0.95rem]">{t(`dashboard.tile.${key}.text`)}</span>
+            </span>
+          </Link>
+        ))}
       </div>
     </section>
   )

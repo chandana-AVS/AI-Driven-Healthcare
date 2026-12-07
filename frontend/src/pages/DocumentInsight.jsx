@@ -175,7 +175,8 @@ export default function DocumentInsight() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <button className="btn-ghost no-print -ml-3 mb-1 px-3 py-1.5" onClick={() => navigate(-1)}><ArrowLeft className="h-4 w-4" />{t('insight.back')}</button>
-          <h1 className="text-2xl font-bold sm:text-3xl">{t('insight.title')}</h1>
+          <span className="eyebrow">{t('insight.badge')}</span>
+          <h1 className="mt-3 text-4xl sm:text-5xl">{t('insight.title')}</h1>
           <p className="mt-0.5 truncate text-slate-500">
             {doc ? `${doc.document_name} · ${labelFor(doc.document_type)}` : t('insight.subtitle')}
             {analysis?.completed_at && <span className="text-slate-400"> · {t('insight.prepared', { date: formatDateTime(analysis.completed_at) })}</span>}
@@ -245,10 +246,10 @@ export default function DocumentInsight() {
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             {doc && <OriginalDocument doc={doc} />}
             <div className="min-w-0 space-y-5">
-              <div role="tablist" aria-label={t('insight.title')} className="no-print sticky top-[4.75rem] z-10 flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-surface/95 p-1 shadow-sm backdrop-blur">
+              <div role="tablist" aria-label={t('insight.title')} className="no-print sticky top-[4.75rem] z-10 flex gap-2 overflow-x-auto rounded-full border-2 border-ink bg-surface/95 p-1.5 backdrop-blur">
                 {TABS.map(({ key, icon: Icon, label, count }) => (
                   <button key={key} role="tab" aria-selected={activeTab === key} onClick={() => setTab(key)}
-                    className={`flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${activeTab === key ? 'bg-primary text-on-primary shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+                    className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2 font-display text-sm font-bold transition ${activeTab === key ? 'border-2 border-ink bg-marigold-400 text-on-accent' : 'border-2 border-transparent text-slate-700 hover:bg-slate-100'}`}>
                     <Icon className="h-4 w-4" />{label}
                     {count > 0 && <span className={`rounded-full px-1.5 text-xs ${activeTab === key ? 'bg-white/20' : 'bg-slate-100 text-slate-600'}`}>{count}</span>}
                   </button>

@@ -1,4 +1,4 @@
-import { ShieldCheck, Stethoscope, User } from 'lucide-react'
+import { KeyRound, ShieldCheck, Stethoscope, User } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import LanguageSelector from '../components/LanguageSelector'
@@ -76,17 +76,20 @@ export default function Register() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="card p-7">
-        <h1 className="text-2xl font-bold">{t('auth.register.title')}</h1>
-        <div className="mt-5 flex gap-1 rounded-2xl bg-slate-100 p-1">
+    <div className="mx-auto max-w-4xl">
+      <span className="eyebrow">{t('auth.register.badge')}</span>
+      <h1 className="mt-3 text-4xl sm:text-5xl">{t('auth.register.title')}</h1>
+      <p className="mt-2 text-lg text-slate-600">{t('auth.register.lead')}</p>
+      <div className="mb-6 mt-6 flex flex-wrap gap-2.5">
           {Object.entries(ROLES).map(([key, { labelKey, shortKey, icon: Icon }]) => (
             <button key={key} type="button" onClick={() => { setParams(key === 'patient' ? {} : { role: key }); setErrors({}); setError('') }}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${role === key ? 'bg-surface text-brand-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>
+              className={`${role === key ? 'chip-active' : 'chip'} px-5 py-2 text-base`}>
               <Icon className="h-4 w-4" /><span className="hidden sm:inline">{t(labelKey)}</span><span className="sm:hidden">{t(shortKey)}</span>
             </button>
           ))}
+          <Link to="/login" className="chip px-5 py-2 text-base"><KeyRound className="h-4 w-4" />{t('auth.register.already')}</Link>
         </div>
+      <div className="card p-6 sm:p-8">
         {role === 'worker' && (
           <Alert type="info" className="mt-4">
             {t('auth.register.workerNotice')}

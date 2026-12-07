@@ -1,12 +1,11 @@
 {
   "learn.eyebrow": "Health education",
-  "learn.title": "Learn to stay well",
-  "learn.subtitle": "Simple, trusted guidance for every stage of life, in your language. Tap “Listen” to hear it.",
+  "learn.title": "Health guide",
+  "learn.subtitle": "Short lessons for every member of the family, in simple words.",
   "learn.listen": "Listen",
   "learn.readMore": "Read and listen",
   "learn.fullLibrary": "Full health library",
   "learn.noArticles": "Articles for this topic are coming soon.",
-
   "learn.preventive.name": "Preventive care",
   "learn.preventive.short": "Stop illness before it starts",
   "learn.preventive.intro": "Most illness in villages can be prevented with clean water, handwashing, mosquito control, vaccines and regular check-ups.",
@@ -14,7 +13,6 @@
   "learn.preventive.point.2": "Empty stored water once a week to stop mosquitoes breeding.",
   "learn.preventive.point.3": "After 30, check blood pressure and sugar every year, free at the health centre.",
   "learn.preventive.point.4": "Drink boiled or filtered water, and avoid tobacco in every form.",
-
   "learn.maternal.name": "Mother's health",
   "learn.maternal.short": "Pregnancy, birth and after",
   "learn.maternal.intro": "A healthy pregnancy starts with early registration, regular check-ups, good food and knowing the danger signs.",
@@ -22,7 +20,6 @@
   "learn.maternal.point.2": "Take the iron, folic acid and calcium tablets every day, as given.",
   "learn.maternal.point.3": "Give birth in a hospital. Call 102 or 108 for free transport.",
   "learn.maternal.point.4": "Bleeding, fits, severe headache or the baby moving less: go to hospital at once.",
-
   "learn.child.name": "Child health",
   "learn.child.short": "Vaccines, food and growth",
   "learn.child.intro": "Breast milk, vaccines on time, good food and quick care for danger signs give children a strong start.",
@@ -30,7 +27,6 @@
   "learn.child.point.2": "Keep every vaccine on time; ask the ANM which one is due.",
   "learn.child.point.3": "For diarrhoea give ORS after every loose stool, and zinc for 14 days.",
   "learn.child.point.4": "Fast breathing, fits, not feeding or very sleepy: go to hospital now.",
-
   "learn.elderly.name": "Elder care",
   "learn.elderly.short": "Healthy, safe and connected",
   "learn.elderly.intro": "With the right care, older people can stay active, independent and happy for many years.",
@@ -38,9 +34,8 @@
   "learn.elderly.point.2": "Prevent falls: light at night, dry floors, a handle in the bathroom.",
   "learn.elderly.point.3": "Walk daily, drink water often and eat less salt.",
   "learn.elderly.point.4": "Stay in touch with family; sadness and forgetting can be treated too.",
-
   "recs.eyebrow": "For you",
-  "recs.title": "Your health suggestions",
+  "recs.title": "Picked for you",
   "recs.basedOn": "Based on:",
   "recs.signal.AGE_60_PLUS": "your age",
   "recs.signal.AGE_CHILD": "your age",
@@ -51,7 +46,7 @@
   "recs.signal.SEASON": "the season",
   "recs.refresh": "New tips",
   "recs.refreshHint": "Write new personal tips (uses one AI request)",
-  "recs.followUps": "Next steps",
+  "recs.followUps": "Coming up",
   "recs.noFollowUps": "Nothing to follow up right now.",
   "recs.tipsForYou": "Tips for you",
   "recs.seasonTips": "Tips for the {season}",
@@ -62,7 +57,6 @@
   "recs.reason.SEASON": "For the {season}",
   "recs.reason.PREVENTION": "Stay healthy",
   "recs.reason.GENERAL": "Good to know",
-
   "recs.follow.DOCTOR_ADVICE.title": "Doctor's advice from {document}",
   "recs.follow.DOCTOR_ADVICE.text": "{text}",
   "recs.follow.COURSE_ENDING.title": "{medicine} ends on {date}",
@@ -79,7 +73,6 @@
   "recs.follow.COMPLETE_PROFILE.text": "It helps us suggest the right check-ups for your age.",
   "recs.follow.NCD_SCREENING.title": "Yearly BP and sugar check",
   "recs.follow.NCD_SCREENING.text": "Free at your health centre for everyone over 30. Ask your ASHA worker.",
-
   "recs.season.summer.name": "summer",
   "recs.season.summer.1.title": "Drink water often",
   "recs.season.summer.1.text": "Drink before you feel thirsty. Give ORS if someone has loose motions or feels faint.",

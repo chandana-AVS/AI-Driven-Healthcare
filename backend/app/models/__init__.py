@@ -24,3 +24,4 @@ from app.models.document_analysis import DocumentAnalysis  # noqa: F401
 from app.models.medication import DoseLog, MedicationSchedule  # noqa: F401
 from app.models.caregiver import Caregiver  # noqa: F401
 from app.models.notification import HealthRecommendation, Notification  # noqa: F401
+from app.models.chat import ChatConversation, ChatMessageRecord  # noqa: F401

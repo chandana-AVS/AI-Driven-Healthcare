@@ -68,7 +68,7 @@ def issue_otp(db: Session, user: User) -> None:
                     expires_at=now + timedelta(minutes=settings.OTP_EXPIRE_MINUTES), attempts=0))
     db.flush()
     try:
-        send_sms(user.phone, f"{code} is your Rural Health Assistant verification code. "
+        send_sms(user.phone, f"{code} is your Sehat Saathi verification code. "
                              f"It expires in {settings.OTP_EXPIRE_MINUTES} minutes. Do not share it with anyone.")
     except SMSError:
         db.rollback()

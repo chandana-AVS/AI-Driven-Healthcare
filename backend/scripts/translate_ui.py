@@ -31,7 +31,7 @@ Translate each JSON value into {language}. Rules:
 - Use the {language} script. Keep these exactly as they are: placeholders in curly braces like {{name}}, numbers,
   the phone number 108, medicine abbreviations (OD, BD, TDS, SOS, ORS, HbA1c), "AI", "PDF", "OTP", "SMS", emojis,
   technical names like OPENAI_API_KEY and backend/.env, and example medicine names.
-- "Rural Health Assistant" is the app name: translate its meaning naturally.
+- "Sehat Saathi" is the app name: write it in the target script as it sounds (do not translate it).
 - Keep the same keys. Return only a JSON object mapping each key to its translation."""
 
 

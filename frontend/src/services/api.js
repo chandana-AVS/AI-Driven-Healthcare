@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1'
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
 // Access tokens are short-lived (30 min) and kept in memory, mirrored to sessionStorage so a page refresh
 // keeps the session. sessionStorage is cleared when the tab closes; nothing is written to localStorage.
@@ -161,6 +161,10 @@ export const aiApi = {
   extract: (data) => api.post('/ai/extract', data, { timeout: AI_TIMEOUT }),
   symptoms: (data) => api.post('/ai/symptoms', data, { timeout: AI_TIMEOUT }),
   chat: (data) => api.post('/ai/chat', data, { timeout: AI_TIMEOUT }),
+  // Saved chat history of the signed-in account (chatbot + Ask by voice)
+  conversations: (params) => api.get('/ai/conversations', { params }),
+  conversation: (id) => api.get(`/ai/conversations/${id}`),
+  deleteConversation: (id) => api.delete(`/ai/conversations/${id}`),
   analyzeDocument: (id, language, force = false) => api.post(`/documents/${id}/analysis`, { language, force }),
   documentAnalysis: (id, language) => api.get(`/documents/${id}/analysis`, { params: { language } }),
   documentAnalyses: (id) => api.get(`/documents/${id}/analyses`),
@@ -168,11 +172,13 @@ export const aiApi = {
 
 // ------------------------------------------------------------------ Milestone 3: voice, medicines, emergency, recommendations
 export const voiceApi = {
-  transcribe: (blob, language) => {
+  /** language: a language code, or 'auto' to recognise the spoken language (fallback is used if it cannot tell). */
+  transcribe: (blob, language, fallback = 'en') => {
     const form = new FormData()
     const ext = blob.type.includes('mp4') ? 'mp4' : blob.type.includes('ogg') ? 'ogg' : 'webm'
     form.append('file', blob, `voice.${ext}`)
     form.append('language', language)
+    form.append('fallback', fallback)
     return api.post('/ai/voice/transcribe', form, { timeout: AI_TIMEOUT })
   },
   speak: (text, language) => api.post('/ai/voice/speak', { text, language }, { responseType: 'blob', timeout: AI_TIMEOUT }),

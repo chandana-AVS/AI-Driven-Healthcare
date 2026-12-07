@@ -1,4 +1,7 @@
-import { ALargeSmall, ChevronDown, Languages, LogOut, Menu, Moon, Siren, Sun, UserCircle, X } from 'lucide-react'
+import {
+  ALargeSmall, Ambulance, BookOpen, ChevronDown, ClipboardList, FolderHeart, Home, Languages, Library, LogIn, LogOut, Menu,
+  Mic, Moon, Pill, ShieldCheck, Siren, Stethoscope, Sun, User, UserPlus, Users, X,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -7,157 +10,170 @@ import { t } from '../i18n'
 import { LANGUAGES, ROLE_HOME } from '../utils/constants'
 import { NotificationBell } from './reminders'
 
-const LINKS = {
+/**
+ * App shell: dark-green sidebar (desktop), top bar with language / SOS / profile, and a bottom tab bar on phones.
+ * Each entry: [path, label key, icon, { end }].
+ */
+const NAV = {
   PATIENT: {
-    main: [['/patient', 'nav.dashboard'], ['/medications', 'nav.medicines'], ['/documents', 'nav.documents'],
-      ['/voice', 'nav.voice'], ['/learn', 'nav.learn']],
-    more: [['/history', 'nav.history'], ['/care-team', 'nav.careTeam'], ['/assistant', 'nav.assistant'], ['/health-info', 'nav.healthInfo']],
+    main: [
+      ['/patient', 'nav.home', Home], ['/documents', 'nav.records', FolderHeart], ['/assistant', 'nav.explain', Languages],
+      ['/assistant?tab=symptoms', 'nav.symptoms', Stethoscope], ['/voice', 'nav.voice', Mic], ['/medications', 'nav.medicines', Pill],
+      ['/learn', 'nav.learn', BookOpen], ['/emergency', 'nav.emergency', Siren],
+    ],
+    more: [['/history', 'nav.history', ClipboardList], ['/care-team', 'nav.careTeam', Users], ['/health-info', 'nav.healthInfo', Library],
+      ['/profile', 'nav.profile', User]],
+    tabs: [['/patient', 'nav.home', Home], ['/documents', 'nav.records', FolderHeart], ['/voice', 'nav.voice', Mic],
+      ['/medications', 'nav.medicines', Pill], ['/emergency', 'nav.emergency', Siren]],
   },
   HEALTHCARE_WORKER: {
-    main: [['/worker', 'nav.dashboard'], ['/voice', 'nav.voice'], ['/assistant', 'nav.assistant'], ['/learn', 'nav.learn']],
-    more: [['/health-info', 'nav.healthInfo']],
+    main: [
+      ['/worker', 'nav.home', Home], ['/assistant', 'nav.explain', Languages], ['/assistant?tab=symptoms', 'nav.symptoms', Stethoscope],
+      ['/voice', 'nav.voice', Mic], ['/learn', 'nav.learn', BookOpen], ['/emergency', 'nav.emergency', Siren],
+    ],
+    more: [['/health-info', 'nav.healthInfo', Library], ['/profile', 'nav.profile', User]],
+    tabs: [['/worker', 'nav.home', Home], ['/assistant', 'nav.explain', Languages], ['/voice', 'nav.voice', Mic],
+      ['/learn', 'nav.learn', BookOpen], ['/emergency', 'nav.emergency', Siren]],
   },
-  ADMIN: { main: [['/admin', 'nav.admin'], ['/health-info', 'nav.healthInfo']], more: [] },
+  ADMIN: {
+    main: [['/admin', 'nav.admin', ShieldCheck], ['/health-info', 'nav.healthInfo', Library], ['/emergency', 'nav.emergency', Siren]],
+    more: [['/profile', 'nav.profile', User]],
+    tabs: [['/admin', 'nav.admin', ShieldCheck], ['/health-info', 'nav.healthInfo', Library], ['/emergency', 'nav.emergency', Siren]],
+  },
 }
-const GUEST = { main: [['/learn', 'nav.learn'], ['/health-info', 'nav.healthInfo']], more: [] }
+const GUEST = {
+  main: [['/', 'nav.home', Home], ['/learn', 'nav.learn', BookOpen], ['/health-info', 'nav.healthInfo', Library],
+    ['/emergency', 'nav.emergency', Siren]],
+  more: [['/login', 'nav.login', LogIn], ['/register', 'nav.register', UserPlus]],
+  tabs: [['/', 'nav.home', Home], ['/learn', 'nav.learn', BookOpen], ['/emergency', 'nav.emergency', Siren], ['/login', 'nav.login', LogIn]],
+}
 
-/** Brand mark: a marigold sun with an indigo leaf-shaped heart. */
-export function Logo({ className = 'h-9 w-9' }) {
+/** Brand mark: a turmeric tile with a green heart and a white cross. */
+export function Logo({ className = 'h-10 w-10' }) {
   return (
     <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
-      <circle cx="20" cy="20" r="19" fill="var(--color-marigold-400)" />
-      {Array.from({ length: 12 }, (_, i) => (
-        <circle key={i} cx={20 + 15.5 * Math.cos((i * Math.PI) / 6)} cy={20 + 15.5 * Math.sin((i * Math.PI) / 6)} r="2.2" fill="var(--color-marigold-600)" opacity=".55" />
-      ))}
-      <path d="M20 30c-6.5-4.3-10-8-10-12.2A5.3 5.3 0 0 1 20 15a5.3 5.3 0 0 1 10 2.8C30 22 26.5 25.7 20 30z" fill="#3b6556" />
-      <path d="M20 16.5v11M16.5 21.5h7" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+      <rect x="1" y="1" width="38" height="38" rx="11" fill="var(--color-marigold-400)" />
+      <path d="M20 31c-7-4.6-11-8.6-11-13.3A5.8 5.8 0 0 1 20 14.6a5.8 5.8 0 0 1 11 3.1C31 22.4 27 26.4 20 31z" fill="#0f5a40" />
+      <path d="M20 17.5v9M15.5 22h9" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
     </svg>
   )
 }
 
-/** Language, text size and theme switches; always visible so anyone can make the app readable for themselves. */
-function PreferenceControls({ compact = false }) {
-  const { language, setLanguage, theme, setTheme, textSize, setTextSize } = usePreferences()
+/** Is this nav entry the current page? Handles "?tab=" entries (Symptoms vs Explain Simply). */
+function useIsActive() {
+  const { pathname, search } = useLocation()
+  return (to) => {
+    const [path, query] = to.split('?')
+    if (query) return pathname === path && search.includes(query)
+    if (path === '/assistant') return pathname === path && !search.includes('tab=symptoms')
+    return path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)
+  }
+}
+
+function navFor(user) {
+  return user ? NAV[user.role] || GUEST : GUEST
+}
+
+function SideNav({ onNavigate }) {
+  const { user } = useAuth()
+  const nav = navFor(user)
+  const isActive = useIsActive()
+  const item = ([to, key, Icon]) => {
+    const active = isActive(to)
+    return (
+      <Link key={to} to={to} onClick={onNavigate} aria-current={active ? 'page' : undefined}
+        className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 font-display text-[0.95rem] font-bold transition ${active
+          ? 'bg-marigold-400 text-on-accent' : 'text-on-deep hover:bg-white/10'}`}>
+        <Icon className="h-5 w-5 shrink-0" />{t(key)}
+      </Link>
+    )
+  }
   return (
-    <div className={`flex items-center gap-1.5 ${compact ? 'flex-wrap' : ''}`}>
-      <label className="relative flex items-center">
-        <span className="sr-only">{t('prefs.language')}</span>
-        <Languages className="pointer-events-none absolute left-2.5 h-4 w-4 text-brand-700" aria-hidden="true" />
-        <select value={language} onChange={(e) => setLanguage(e.target.value)} title={t('prefs.language')}
-          className="h-9 appearance-none rounded-2xl border border-slate-200 bg-surface py-1 pl-8 pr-3 text-sm font-semibold text-slate-800 hover:border-brand-300 focus:outline-none focus:ring-2 focus:ring-marigold-400">
-          {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}
-        </select>
-      </label>
-      <button type="button" onClick={() => setTextSize(textSize === 'large' ? 'normal' : 'large')}
-        aria-pressed={textSize === 'large'} title={t(textSize === 'large' ? 'prefs.normalText' : 'prefs.largeText')}
-        className={`flex h-9 w-9 items-center justify-center rounded-2xl border transition ${textSize === 'large' ? 'border-marigold-400 bg-marigold-100 text-marigold-800' : 'border-slate-200 bg-surface text-slate-700 hover:border-brand-300'}`}>
-        <ALargeSmall className="h-5 w-5" /><span className="sr-only">{t('prefs.largeText')}</span>
-      </button>
-      <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-        aria-pressed={theme === 'dark'} title={t(theme === 'dark' ? 'prefs.lightMode' : 'prefs.darkMode')}
-        className="flex h-9 w-9 items-center justify-center rounded-2xl border border-slate-200 bg-surface text-slate-700 transition hover:border-brand-300">
-        {theme === 'dark' ? <Sun className="h-4.5 w-4.5 text-marigold-400" /> : <Moon className="h-4.5 w-4.5" />}
-        <span className="sr-only">{t('prefs.darkMode')}</span>
-      </button>
+    <div className="flex h-full flex-col bg-deep px-4 pb-5 pt-4 text-on-deep">
+      <Link to={user ? ROLE_HOME[user.role] : '/'} onClick={onNavigate} className="mb-6 flex items-center gap-3 px-1">
+        <Logo />
+        <span className="font-display text-2xl font-extrabold leading-none">{t('app.name')}</span>
+      </Link>
+      {onNavigate && <DisplaySwitches />}
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto" aria-label={t('nav.menu')}>
+        {nav.main.map(item)}
+        {nav.more.length > 0 && <div className="my-3 border-t border-white/15" />}
+        {nav.more.map(item)}
+      </nav>
+      <a href="tel:108" className="mt-4 block rounded-2xl border-2 bg-red-600 px-4 py-3 text-white shadow-[3px_3px_0_0_rgb(0_0_0/0.35)] transition hover:bg-red-500"
+        style={{ borderColor: 'oklch(96% .025 90)' }}>
+        <span className="flex items-center gap-2 font-display text-lg font-extrabold"><Ambulance className="h-5 w-5" />{t('shell.ambulance')}</span>
+        <span className="text-sm text-white/90">{t('shell.ambulanceText')}</span>
+      </a>
     </div>
   )
 }
 
-export default function Navbar() {
+/**
+ * Language picker: a compact pill ("文A EN") on phones, the full native name on wider screens. The real <select> sits
+ * invisibly on top, so tapping it opens the phone's own language list.
+ */
+function LanguagePicker() {
+  const { language, setLanguage } = usePreferences()
+  const current = LANGUAGES.find((l) => l.code === language) || LANGUAGES[0]
+  return (
+    <label className="relative flex h-10 items-center gap-1.5 rounded-full border-2 border-ink bg-surface px-3 font-display text-sm font-bold text-slate-900 transition hover:bg-slate-100 focus-within:ring-4 focus-within:ring-marigold-400/60">
+      <Languages className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="sm:hidden">{current.code.toUpperCase()}</span>
+      <span className="hidden sm:inline">{current.native}</span>
+      <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <select value={language} onChange={(e) => setLanguage(e.target.value)} aria-label={t('prefs.language')} title={t('prefs.language')}
+        className="absolute inset-0 cursor-pointer appearance-none rounded-full opacity-0">
+        {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native} — {l.name}</option>)}
+      </select>
+    </label>
+  )
+}
+
+/** Round text-size and theme buttons for the top bar (tablet and desktop). */
+function DisplayButtons() {
+  const { theme, setTheme, textSize, setTextSize } = usePreferences()
+  const round = 'h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface text-slate-900 transition hover:bg-slate-100'
+  return (
+    <>
+      <button type="button" onClick={() => setTextSize(textSize === 'large' ? 'normal' : 'large')} aria-pressed={textSize === 'large'}
+        title={t(textSize === 'large' ? 'prefs.normalText' : 'prefs.largeText')} className={`${round} hidden sm:flex ${textSize === 'large' ? 'bg-marigold-400 text-on-accent hover:bg-marigold-400' : ''}`}>
+        <ALargeSmall className="h-5 w-5" /><span className="sr-only">{t('prefs.largeText')}</span>
+      </button>
+      <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-pressed={theme === 'dark'}
+        title={t(theme === 'dark' ? 'prefs.lightMode' : 'prefs.darkMode')} className={`${round} flex`}>
+        {theme === 'dark' ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}<span className="sr-only">{t('prefs.darkMode')}</span>
+      </button>
+    </>
+  )
+}
+
+/** Dark mode and large text as two toggle pills at the top of the phone menu (always in view). */
+function DisplaySwitches() {
+  const { theme, setTheme, textSize, setTextSize } = usePreferences()
+  const pills = [
+    [theme === 'dark' ? Sun : Moon, theme === 'dark' ? 'prefs.lightShort' : 'prefs.darkShort', false, () => setTheme(theme === 'dark' ? 'light' : 'dark')],
+    [ALargeSmall, 'prefs.largeText', textSize === 'large', () => setTextSize(textSize === 'large' ? 'normal' : 'large')],
+  ]
+  return (
+    <div className="mb-4 grid grid-cols-2 gap-2" role="group" aria-label={t('prefs.display')}>
+      {pills.map(([Icon, key, on, toggle]) => (
+        <button key={key} type="button" onClick={toggle} aria-pressed={on}
+          className={`flex items-center justify-center gap-2 rounded-full border-2 px-3 py-2 font-display text-sm font-bold transition ${on
+            ? 'border-ink bg-marigold-400 text-on-accent' : 'border-white/25 text-on-deep hover:bg-white/10'}`}>
+          <Icon className="h-4.5 w-4.5 shrink-0" /><span className="truncate">{t(key)}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function AvatarMenu() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const nav = user ? LINKS[user.role] || GUEST : GUEST
-
-  const handleLogout = () => {
-    logout()
-    navigate('/login')
-  }
-
-  const linkClass = ({ isActive }) =>
-    `whitespace-nowrap rounded-2xl px-3 py-2 text-sm font-semibold transition ${isActive ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-100' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`
-
-  return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-surface/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1880px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
-        <Link to={user ? ROLE_HOME[user.role] : '/'} className="flex min-w-0 items-center gap-2.5">
-          <Logo />
-          <span className="truncate whitespace-nowrap font-display text-xl font-bold leading-none text-brand-800 xl:hidden 2xl:inline">{t('app.name')}</span>
-        </Link>
-
-        <nav className="hidden items-center gap-0.5 xl:flex">
-          {nav.main.map(([to, key]) => <NavLink key={to} to={to} className={linkClass}>{t(key)}</NavLink>)}
-          {nav.more.length > 0 && <MoreMenu links={nav.more} />}
-        </nav>
-
-        <div className="hidden shrink-0 items-center gap-2 xl:flex">
-          <EmergencyPill />
-          <PreferenceControls />
-          {user ? (
-            <>
-              <NotificationBell />
-              <NavLink to="/profile" className={linkClass} title={t('nav.profile')}>
-                <span className="flex items-center gap-1.5"><UserCircle className="h-4 w-4" />{user.full_name.split(' ')[0]}</span>
-              </NavLink>
-              <button onClick={handleLogout} className="btn-ghost px-2.5" title={t('nav.logout')}>
-                <LogOut className="h-4 w-4" /><span className="sr-only">{t('nav.logout')}</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <NavLink to="/login" className={linkClass}>{t('nav.login')}</NavLink>
-              <Link to="/register" className="btn-primary">{t('nav.register')}</Link>
-            </>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 xl:hidden">
-          <EmergencyPill compact />
-          {user && <NotificationBell />}
-          <button className="btn-ghost" onClick={() => setOpen((v) => !v)} aria-label={t('nav.menu')} aria-expanded={open}>
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
-      </div>
-
-      {open && (
-        <div className="border-t border-slate-200 bg-surface px-4 py-3 xl:hidden">
-          <div className="mb-3"><PreferenceControls compact /></div>
-          <nav className="flex flex-col gap-1" onClick={() => setOpen(false)}>
-            {[...nav.main, ...nav.more].map(([to, key]) => <NavLink key={to} to={to} className={linkClass}>{t(key)}</NavLink>)}
-            {user ? (
-              <>
-                <NavLink to="/profile" className={linkClass}>{t('nav.profile')}</NavLink>
-                <button onClick={handleLogout} className="btn-secondary mt-2">{t('nav.logout')}</button>
-              </>
-            ) : (
-              <>
-                <NavLink to="/login" className={linkClass}>{t('nav.login')}</NavLink>
-                <NavLink to="/register" className={linkClass}>{t('nav.register')}</NavLink>
-              </>
-            )}
-          </nav>
-        </div>
-      )}
-    </header>
-  )
-}
-
-function EmergencyPill({ compact = false }) {
-  return (
-    <NavLink to="/emergency" title={t('nav.emergency')}
-      className={({ isActive }) => `inline-flex h-9 items-center gap-1.5 rounded-2xl border px-3 text-sm font-semibold transition ${isActive
-        ? 'border-red-300 bg-red-100 text-red-800' : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'}`}>
-      <Siren className="h-4 w-4" /><span className={compact ? 'sr-only sm:not-sr-only' : ''}>{t('nav.emergency')}</span>
-    </NavLink>
-  )
-}
-
-function MoreMenu({ links }) {
-  const [open, setOpen] = useState(false)
-  const { pathname } = useLocation()
   const ref = useRef(null)
-  const active = links.some(([to]) => pathname.startsWith(to))
+  const { pathname } = useLocation()
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
     if (!open) return undefined
@@ -169,20 +185,111 @@ function MoreMenu({ links }) {
   }, [open])
   return (
     <div className="relative" ref={ref}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu"
-        className={`inline-flex items-center gap-1 whitespace-nowrap rounded-2xl px-3 py-2 text-sm font-semibold transition ${active ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-100' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
-        {t('nav.more')}<ChevronDown className={`h-4 w-4 transition ${open ? 'rotate-180' : ''}`} />
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu" title={user.full_name}
+        className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink bg-marigold-400 font-display text-base font-extrabold text-on-accent transition hover:brightness-95">
+        {user.full_name.trim().slice(0, 1).toUpperCase()}
       </button>
       {open && (
-        <div role="menu" className="absolute left-0 top-11 z-40 min-w-52 rounded-2xl border border-slate-200 bg-surface p-1.5 shadow-xl animate-rise">
-          {links.map(([to, key]) => (
-            <NavLink key={to} to={to} role="menuitem"
-              className={({ isActive }) => `block rounded-xl px-3 py-2 text-sm font-medium ${isActive ? 'bg-brand-50 text-brand-800' : 'text-slate-700 hover:bg-slate-100'}`}>
-              {t(key)}
-            </NavLink>
-          ))}
+        <div role="menu" className="card absolute right-0 top-12 z-50 w-60 p-2 animate-rise">
+          <p className="truncate px-3 pb-2 pt-1 font-display font-bold">{user.full_name}</p>
+          <Link to="/profile" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2 font-semibold hover:bg-slate-100"><User className="h-4 w-4" />{t('nav.profile')}</Link>
+          <button type="button" role="menuitem" onClick={() => { logout(); navigate('/login') }}
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-red-700 hover:bg-red-50">
+            <LogOut className="h-4 w-4" />{t('nav.logout')}
+          </button>
         </div>
       )}
+    </div>
+  )
+}
+
+function TopBar({ onMenu }) {
+  const { user } = useAuth()
+  return (
+    <header className="sticky top-0 z-30 border-b-2 border-ink bg-slate-50/95 backdrop-blur">
+      <div className="flex h-16 items-center gap-1.5 px-3 sm:gap-2 sm:px-6 lg:px-10">
+        <button type="button" onClick={onMenu} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface lg:hidden" aria-label={t('nav.menu')}>
+          <Menu className="h-5 w-5" />
+        </button>
+        <Link to={user ? ROLE_HOME[user.role] : '/'} aria-label={t('app.name')}
+          className={`min-w-0 shrink-0 items-center gap-2 lg:hidden ${user ? 'flex' : 'hidden min-[400px]:flex'}`}>
+          <Logo className="h-9 w-9" />
+          <span className="hidden truncate font-display text-lg font-extrabold sm:inline">{t('app.name')}</span>
+        </Link>
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <LanguagePicker />
+          <DisplayButtons />
+          <NotificationBell />
+          <Link to="/emergency" className="hidden h-10 items-center gap-1.5 rounded-full border-2 border-ink bg-red-600 px-4 font-display text-base font-extrabold text-white transition hover:bg-red-500 sm:flex">
+            <Siren className="h-4.5 w-4.5" />{t('shell.sos')}
+          </Link>
+          {user ? <AvatarMenu /> : (
+            <>
+              <Link to="/login" className="btn-secondary hidden px-4 py-2 sm:inline-flex">{t('nav.login')}</Link>
+              <Link to="/register" className="btn-accent px-3.5 py-2 sm:px-4">{t('nav.register')}</Link>
+            </>
+          )}
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function BottomTabs() {
+  const { user } = useAuth()
+  const isActive = useIsActive()
+  const tabs = navFor(user).tabs
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-ink bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label={t('nav.menu')}>
+      <ul className="mx-auto flex max-w-lg justify-around">
+        {tabs.map(([to, key, Icon]) => {
+          const active = isActive(to)
+          return (
+            <li key={to} className="flex-1">
+              <Link to={to} aria-current={active ? 'page' : undefined}
+                className="flex flex-col items-center gap-0.5 px-1 pb-1.5 pt-2 text-[11px] font-semibold text-slate-700">
+                <span className={`flex h-8 w-12 items-center justify-center rounded-full transition ${active ? 'border-2 border-ink bg-marigold-400 text-on-accent' : ''}`}>
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className="truncate">{t(key)}</span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+/** The whole page frame around the routes. */
+export default function AppShell({ children }) {
+  const [drawer, setDrawer] = useState(false)
+  const { pathname, search } = useLocation()
+  useEffect(() => setDrawer(false), [pathname, search])
+  useEffect(() => {
+    if (!drawer) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') setDrawer(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [drawer])
+
+  return (
+    <div className="min-h-screen lg:pl-64">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block"><SideNav /></aside>
+      {drawer && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
+          <button type="button" className="absolute inset-0 bg-black/40 animate-fade" aria-label={t('chat.close')} onClick={() => setDrawer(false)} />
+          <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r-2 border-ink animate-rise">
+            <SideNav onNavigate={() => setDrawer(false)} />
+            <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-4 rounded-full p-2 text-on-deep hover:bg-white/10" aria-label={t('chat.close')}>
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      )}
+      <TopBar onMenu={() => setDrawer(true)} />
+      {children}
+      <BottomTabs />
     </div>
   )
 }

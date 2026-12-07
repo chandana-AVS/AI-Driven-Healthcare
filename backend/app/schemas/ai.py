@@ -185,6 +185,17 @@ class ChatRequest(_LangMixin):
     messages: list[ChatMessage] = Field(min_length=1, max_length=30)
     language: str = "en"
     mode: Literal["text", "voice"] = "text"  # voice: short spoken-style answers
+    # True: reply in whatever language the user speaks or writes (`language` is only the fallback for unclear text).
+    auto_language: bool = False
+    # Saved conversation to append to; leave empty to start a new one. The reply returns the id to send next time.
+    conversation_id: Optional[uuid.UUID] = None
+    # Language the question was spoken in (from voice transcription), stored with the question in the history.
+    question_language: Optional[str] = None
+
+    @field_validator("question_language")
+    @classmethod
+    def _question_language(cls, v):
+        return validate_language(v) if v else None
 
     @field_validator("messages")
     @classmethod
@@ -204,7 +215,8 @@ class SpeakRequest(_LangMixin):
 
 class TranscriptionOut(BaseModel):
     text: str
-    language: str
+    language: str  # the language that was spoken (detected when the request asked for "auto")
+    detected: bool = False  # True when the language was recognised automatically
 
 
 class AnalysisRequest(_LangMixin):
@@ -238,6 +250,31 @@ class SymptomResponse(SymptomGuidance):
 
 class ChatResponse(ChatReply):
     related_content: list[RelatedContent]
+    conversation_id: uuid.UUID
+
+
+class ConversationSummary(BaseModel):
+    id: uuid.UUID
+    title: str
+    mode: str
+    created_at: datetime
+    updated_at: datetime
+    message_count: int
+
+
+class HistoryMessage(BaseModel):
+    id: uuid.UUID
+    role: str
+    content: str
+    language: Optional[str] = None
+    is_emergency: bool = False
+    suggestions: list[str] = []
+    related_content: list[RelatedContent] = []
+    created_at: datetime
+
+
+class ConversationOut(ConversationSummary):
+    messages: list[HistoryMessage]
 
 
 class AIStatus(BaseModel):

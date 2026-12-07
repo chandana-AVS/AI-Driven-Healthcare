@@ -138,12 +138,19 @@ async function startLevelMeter(onLevel) {
   }
 }
 
+export const AUTO_LANGUAGE = 'auto'
+let serverAutoBroken = false // set when the server cannot transcribe; auto mode then listens in the browser
+
 /**
  * Speech -> text. Uses the browser's own recogniser when there is one (Chrome, Edge, most Android phones: free, and
  * shows words while you speak); otherwise records and sends the audio to the server for transcription.
- * Returns { listening, transcribing, interim, level, error, listen, stop, supported }.
+ *
+ * language = 'auto' recognises which language is spoken. That needs the server (a browser recogniser only listens
+ * for one fixed language), so the recording goes to the server; without server voice it listens in `fallback`.
+ * Returns { listening, transcribing, interim, level, error, listen, listenDetailed, stop, supported }.
+ * listen() resolves with the text; listenDetailed() with { text, language } (the language that was spoken).
  */
-export function useVoiceInput(language) {
+export function useVoiceInput(language, fallback = 'en') {
   const recorder = useRecorder()
   const [transcribing, setTranscribing] = useState(false)
   const [browserListening, setBrowserListening] = useState(false)
@@ -154,10 +161,13 @@ export function useVoiceInput(language) {
 
   useEffect(() => () => recognition.current?.abort(), [])
 
+  const auto = language === AUTO_LANGUAGE
+  const fixedLanguage = auto ? fallback : language // the language a single-language recogniser listens for
+
   const listenInBrowser = useCallback(() => new Promise((resolve) => {
     const rec = new BrowserRecognition()
     recognition.current = rec
-    rec.lang = SPEECH_LANG[language] || 'en-IN'
+    rec.lang = SPEECH_LANG[fixedLanguage] || 'en-IN'
     rec.interimResults = true
     rec.continuous = false
     rec.maxAlternatives = 1
@@ -186,40 +196,48 @@ export function useVoiceInput(language) {
     setBrowserError('')
     setBrowserListening(true)
     try { rec.start() } catch { setBrowserListening(false); stopMeter(); resolve(null) }
-  }), [language])
+  }), [fixedLanguage])
 
-  const listenWithServer = useCallback(async () => {
+  const listenWithServer = useCallback(async (lang) => {
     const blob = await recorder.record()
-    if (!blob) return ''
+    if (!blob) return { text: '', language: lang }
     setTranscribing(true)
     try {
-      const { data } = await voiceApi.transcribe(blob, language)
+      const { data } = await voiceApi.transcribe(blob, lang, fallback)
       if (!data.text) recorder.setError(t('voice.notHeard'))
-      return data.text || ''
+      return { text: data.text || '', language: data.language || fixedLanguage }
     } catch (err) {
+      if (lang === AUTO_LANGUAGE && err?.response?.status === 503 && BrowserRecognition && !browserRecognitionBroken) {
+        serverAutoBroken = true // no server voice: next time listen in the browser instead
+      }
       recorder.setError(errorMessage(err, t('voice.transcribeFailed')))
-      return ''
+      return { text: '', language: fixedLanguage }
     } finally {
       setTranscribing(false)
     }
-  }, [recorder, language])
+  }, [recorder, fallback, fixedLanguage])
 
-  const listen = useCallback(async () => {
+  const listenDetailed = useCallback(async () => {
     const config = await getVoiceConfig()
-    if (config.voice_input === 'server' && recorder.supported) return listenWithServer()
+    const serverCanListen = recorder.supported && config.voice_provider && config.voice_provider !== 'none'
+    // Automatic language: only the server can tell which language was spoken.
+    if (auto && serverCanListen && !serverAutoBroken) return listenWithServer(AUTO_LANGUAGE)
+    if (config.voice_input === 'server' && recorder.supported) return listenWithServer(fixedLanguage)
     if (BrowserRecognition && !browserRecognitionBroken) {
       const text = await listenInBrowser()
-      if (text !== null) return text
+      if (text !== null) return { text, language: fixedLanguage }
     }
-    return listenWithServer()
-  }, [listenInBrowser, listenWithServer, recorder.supported])
+    return listenWithServer(fixedLanguage)
+  }, [auto, fixedLanguage, listenInBrowser, listenWithServer, recorder.supported])
+
+  const listen = useCallback(async () => (await listenDetailed()).text, [listenDetailed])
 
   const stop = useCallback(() => { recognition.current?.stop(); recorder.stop() }, [recorder])
 
   return {
     listening: browserListening || recorder.state === 'recording', transcribing, interim: browserListening ? interim : '',
     level: browserListening ? level : recorder.level, error: browserError || recorder.error,
-    clearError: () => { setBrowserError(''); recorder.setError('') }, listen, stop,
+    clearError: () => { setBrowserError(''); recorder.setError('') }, listen, listenDetailed, stop,
     supported: !!BrowserRecognition || recorder.supported,
   }
 }
@@ -378,8 +396,8 @@ export function SpeakButton({ speaker, text, language, id, label, contentId, cla
     <span className="inline-flex flex-wrap items-center gap-2">
     <button type="button" onClick={() => speaker.speak(text, language, id, { contentId })} aria-pressed={active}
       aria-label={active ? t('voice.stopSpeaking') : (label || t('voice.listen'))} title={active ? t('voice.stopSpeaking') : (label || t('voice.listen'))}
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${active
-        ? 'bg-brand-100 text-brand-800' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-700'} ${className}`}>
+      className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-1 font-display text-sm font-bold text-on-accent shadow-[2px_2px_0_0_var(--color-shadow)] transition hover:brightness-95 ${active
+        ? 'bg-leaf' : 'bg-marigold-400'} ${className}`}>
       {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : active ? <Square className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
       {label && <span>{active ? t('voice.stopSpeaking') : label}</span>}
     </button>

@@ -1,14 +1,9 @@
-import { t } from "../i18n";
+import { t } from '../i18n'
 
 export default function Footer() {
   return (
-    <footer className="border-t border-slate-200 bg-surface">
-      <div className="mx-auto flex max-w-[1880px] flex-col gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-10">
-        <p>
-          © {new Date().getFullYear()} {t("app.name")} · {t("footer.tagline")}
-        </p>
-        {/* <p>{t('footer.milestone')}</p> */}
-      </div>
+    <footer className="mx-auto max-w-[1200px] px-4 pb-28 pt-2 text-sm text-slate-600 sm:px-6 lg:px-10 lg:pb-8">
+      <p className="border-t-2 border-dashed border-slate-300 pt-4">© {new Date().getFullYear()} {t('app.name')} · {t('footer.tagline')}</p>
     </footer>
-  );
+  )
 }

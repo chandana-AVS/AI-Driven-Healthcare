@@ -50,11 +50,11 @@ export default function HealthInfo() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('health.title')} subtitle={t('health.subtitle')} />
-      <div className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1">
+      <PageHeader badge={t('health.badge')} title={t('health.title')} subtitle={t('health.subtitle')} />
+      <div className="flex flex-wrap gap-2.5">
         {TYPE_TABS.map(([key, label]) => (
           <button key={key} onClick={() => setType(key)}
-            className={`flex-1 rounded-xl px-3 py-2 text-sm font-semibold transition ${type === key ? 'bg-surface text-brand-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>{t(label)}</button>
+            className={`${type === key ? 'chip-active' : 'chip'} px-5 py-2`}>{t(label)}</button>
         ))}
       </div>
       <div className="flex flex-wrap gap-3">

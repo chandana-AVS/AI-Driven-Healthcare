@@ -11,17 +11,17 @@ export function Spinner({ label, className = '' }) {
 }
 
 const ALERT_STYLES = {
-  error: ['border-red-200 bg-red-50 text-red-800', AlertCircle],
-  success: ['border-emerald-200 bg-emerald-50 text-emerald-800', CheckCircle2],
-  info: ['border-sky-200 bg-sky-50 text-sky-800', Info],
-  warning: ['border-amber-200 bg-amber-50 text-amber-900', AlertCircle],
+  error: ['bg-rose text-on-pastel', AlertCircle],
+  success: ['bg-leaf text-on-pastel', CheckCircle2],
+  info: ['bg-sky text-on-pastel', Info],
+  warning: ['bg-sun text-on-pastel', AlertCircle],
 }
 
 export function Alert({ type = 'info', children, className = '' }) {
   if (!children) return null
   const [style, Icon] = ALERT_STYLES[type]
   return (
-    <div className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${style} ${className}`} role="alert">
+    <div className={`flex items-start gap-2 rounded-2xl border-2 border-ink px-4 py-3 text-sm font-medium ${style} ${className}`} role="alert">
       <Icon className="mt-0.5 h-4 w-4 shrink-0" />
       <div>{children}</div>
     </div>
@@ -52,16 +52,13 @@ export function StatusBadge({ status }) {
 }
 
 export function StatCard({ icon: Icon, label, value, tone = 'brand' }) {
-  const tones = {
-    brand: 'bg-brand-50 text-brand-700', amber: 'bg-amber-50 text-amber-700',
-    sky: 'bg-sky-50 text-sky-700', violet: 'bg-violet-50 text-violet-700',
-  }
+  const tones = { brand: 'bg-leaf', amber: 'bg-sun', sky: 'bg-sky', violet: 'bg-clay' }
   return (
-    <div className="card flex items-center gap-4">
-      <div className={`rounded-xl p-3 ${tones[tone]}`}><Icon className="h-6 w-6" /></div>
+    <div className={`outlined flex items-center gap-4 p-5 text-on-pastel ${tones[tone]}`}>
+      <div className="icon-ring h-12 w-12"><Icon className="h-6 w-6" /></div>
       <div>
-        <div className="text-2xl font-bold text-slate-900">{value ?? '—'}</div>
-        <div className="text-sm text-slate-500">{label}</div>
+        <div className="font-display text-3xl font-extrabold leading-none">{value ?? '—'}</div>
+        <div className="mt-1 text-sm font-medium">{label}</div>
       </div>
     </div>
   )
@@ -69,20 +66,21 @@ export function StatCard({ icon: Icon, label, value, tone = 'brand' }) {
 
 export function EmptyState({ icon: Icon, title, children }) {
   return (
-    <div className="flex flex-col items-center rounded-3xl border border-dashed border-slate-300 bg-surface px-6 py-10 text-center">
-      {Icon && <Icon className="mb-3 h-10 w-10 text-slate-300" />}
-      <div className="font-semibold text-slate-700">{title}</div>
-      {children && <div className="mt-1 text-sm text-slate-500">{children}</div>}
+    <div className="flex flex-col items-center rounded-[1.25rem] border-2 border-dashed border-ink bg-surface px-6 py-10 text-center">
+      {Icon && <span className="icon-ring mb-3 h-14 w-14 bg-sun text-on-pastel"><Icon className="h-7 w-7" /></span>}
+      <div className="font-display text-lg font-bold text-slate-900">{title}</div>
+      {children && <div className="mt-1 text-sm text-slate-600">{children}</div>}
     </div>
   )
 }
 
-export function PageHeader({ title, subtitle, actions }) {
+export function PageHeader({ title, subtitle, actions, badge }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-slate-500">{subtitle}</p>}
+        {badge && <span className="eyebrow mb-3">{badge}</span>}
+        <h1 className="text-4xl sm:text-5xl">{title}</h1>
+        {subtitle && <p className="mt-2 max-w-2xl text-lg text-slate-600">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

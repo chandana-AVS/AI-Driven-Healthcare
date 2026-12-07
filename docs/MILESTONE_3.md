@@ -89,12 +89,25 @@ browsers, enable `gpt-4o-mini-transcribe` (or `whisper-1`) for the project under
   include the location only in the SMS; the audit log records that an alert was sent, not where.
 - Caregivers should agree before being added.
 
-## Visual identity: “Sage & Sand”
+## Visual identity: "Sehat Saathi"
 
-The interface moves to a calm, low-saturation palette — eucalyptus sage, soft sand and linen — applied through the
-existing colour tokens in `frontend/src/index.css`, so every screen from Milestones 1–2 picks it up. Status colours
-are softened too, and urgency is always carried by icons and words as well as colour. Dark mode, large text and
-`prefers-reduced-motion` are supported.
+The interface follows the Sehat Saathi design (sehat-saathi-rural-care.lovable.app): bold, friendly and readable at arm's length.
+
+- **Shell:** a forest-green sidebar with the turmeric logo, the current page as a yellow pill and an always-visible
+  red *Ambulance · 108* card. The top bar has the language, text-size and theme switches, the notification bell, a red
+  **SOS** button and the profile avatar. On phones it becomes a menu button plus a bottom tab bar (Home, My Records,
+  Ask by Voice, Medicines, Emergency).
+- **Blocks:** every card and button has a 2px forest-ink outline and an offset "sticker" shadow that lifts on hover and
+  presses in on tap. Buttons are chunky pills; page titles sit under a small yellow badge.
+- **Colour:** cream dotted canvas, forest green for primary actions, turmeric for the accent, and pastel tiles (leaf,
+  sky, sun, rose, clay) so each kind of thing is easy to spot. For example, a dose card is green when taken, pink
+  when missed and yellow when it is next.
+- **Type:** Baloo 2 for headings and Mukta for text, with Noto Sans for Telugu, Tamil, Kannada and Malayalam.
+- **Dark mode** uses matching deep-green steps; text on pastels flips with the theme, while text on turmeric always
+  stays dark ink. Large text and `prefers-reduced-motion` are supported.
+
+All tokens and the `card` / `tile` / `btn-*` / `chip` / `eyebrow` / `input` utilities are in
+`frontend/src/index.css`. The home illustration is `frontend/public/hero-village-care.jpg`.
 
 ## Tests
 

@@ -1,17 +1,18 @@
 import {
-  AlertTriangle, Bell, BellOff, BellRing, CalendarDays, Check, FileText, HeartHandshake, Loader2, Pause, Pencil, Phone, Pill,
-  Play, Plus, Sparkles, Trash2, UserPlus, Users,
+  AlertTriangle, Bell, BellOff, BellRing, CalendarDays, Check, CircleSlash, Clock, FileText, HeartHandshake, Loader2, Pause, Pencil,
+  Phone, Pill, Play, Plus, Sparkles, Trash2, Undo2, UserPlus, Users,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  AdherenceWeek, DayProgress, DoseRow, FormIcon, MedicineDialog, PART_ICON, PRESET_TIMES, Switch, announceDosesChanged, foodLabel,
-  formatTime, localISODate, partOfDay, useToday,
+  AdherenceWeek, FormIcon, MedicineDialog, PART_ICON, PRESET_TIMES, StreakBadge, Switch, announceDosesChanged, foodLabel,
+  formatTime, localISODate, markDose, partOfDay, useToday,
 } from '../components/medicines'
+import { notificationText, useReminderPrefs } from '../components/reminders'
 import { Alert, EmptyState, Field, Spinner } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
 import { t } from '../i18n'
-import { aiApi, caregiverApi, errorMessage, medicationApi } from '../services/api'
+import { aiApi, caregiverApi, errorMessage, medicationApi, notificationApi } from '../services/api'
 import { LANGUAGES, formatDate, languageLabel } from '../utils/constants'
 
 const PARTS = ['morning', 'afternoon', 'evening', 'night']
@@ -21,12 +22,13 @@ export default function Medications() {
   const today = useToday()
   const meds = useAsync(() => medicationApi.list(), [])
   const week = useAsync(() => medicationApi.adherence(7), [])
+  const month = useAsync(() => medicationApi.adherence(30), [])
   const [dialog, setDialog] = useState(null) // null | 'new' | medicine
   const importDoc = params.get('import')
 
   const refreshAll = useCallback(() => { meds.reload(); week.reload(); today.reload() }, [meds, week, today])
   useEffect(() => {
-    const onChange = () => week.reload()
+    const onChange = () => { week.reload(); month.reload() }
     window.addEventListener('doses-changed', onChange)
     return () => window.removeEventListener('doses-changed', onChange)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -38,20 +40,22 @@ export default function Medications() {
     return out
   }, [today.data])
 
-  const nextDue = today.data?.doses.find((d) => d.status === 'DUE') || today.data?.doses.find((d) => d.status === 'UPCOMING')
+  const doses = today.data?.doses || []
+  const missed = doses.filter((d) => d.status === 'MISSED')
+  const adh = today.data?.adherence
+  const total = adh ? adh.taken + adh.skipped + adh.missed + adh.remaining : 0
+  const parts = PARTS.filter((p) => grouped[p])
+  const cols = { 1: '', 2: 'md:grid-cols-2', 3: 'md:grid-cols-2 lg:grid-cols-3', 4: 'md:grid-cols-2 xl:grid-cols-4' }[parts.length] || ''
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">{t('meds.eyebrow')}</p>
-          <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{t('meds.title')}</h1>
-          <p className="mt-2 max-w-2xl text-slate-600">{t('meds.subtitle')}</p>
+          <span className="eyebrow">{total ? t('meds.takenBadge', { taken: adh.taken, total }) : t('meds.eyebrow')}</span>
+          <h1 className="mt-3 text-4xl sm:text-5xl">{t('meds.title')}</h1>
+          <p className="mt-2 max-w-2xl text-lg text-slate-600">{t('meds.subtitle')}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <ReminderPermission />
-          <button className="btn-primary" onClick={() => setDialog('new')}><Plus className="h-4 w-4" />{t('meds.addMedicine')}</button>
-        </div>
+        <button className="btn-primary" onClick={() => setDialog('new')}><Plus className="h-4 w-4" />{t('meds.addMedicine')}</button>
       </div>
 
       {importDoc && (
@@ -59,78 +63,79 @@ export default function Medications() {
           onDone={() => { setParams({}, { replace: true }); refreshAll() }} />
       )}
 
+      {missed.length > 0 && (
+        <div className="outlined flex items-start gap-4 bg-red-600 p-5 text-white" role="alert">
+          <AlertTriangle className="h-9 w-9 shrink-0" />
+          <div>
+            <p className="font-display text-xl font-bold">
+              {t('meds.missedBanner', { medicines: missed.map((d) => `${d.name} (${formatTime(d.dose_time)})`).join(', ') })}
+            </p>
+            <p>{t('meds.missedAdvice')}</p>
+          </div>
+        </div>
+      )}
+
       {/* ------------------------------------------------------------ today */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <section className="card min-w-0 p-4 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-semibold">{t('meds.today')}</h2>
-              <p className="text-sm text-slate-500">{formatDate(today.data?.date || localISODate())}</p>
-            </div>
-            {nextDue && (
-              <div className="rounded-2xl bg-brand-50 px-4 py-2 text-right">
-                <div className="text-xs font-semibold uppercase tracking-wide text-brand-600">{t(nextDue.status === 'DUE' ? 'meds.dueNow' : 'meds.next')}</div>
-                <div className="font-display text-lg font-bold text-brand-900">{formatTime(nextDue.dose_time)} · {nextDue.name}</div>
-              </div>
-            )}
+      <section>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl sm:text-3xl">{t('meds.today')}</h2>
+            <p className="text-slate-600">{formatDate(today.data?.date || localISODate())}</p>
           </div>
-          {today.data && <div className="mt-4"><DayProgress adherence={today.data.adherence} /></div>}
-
-          <div className="mt-6">
-            {today.error ? <Alert type="error">{today.error}</Alert> : !today.data ? <Spinner /> : today.data.doses.length === 0 ? (
-              <EmptyState icon={CalendarDays} title={t('meds.nothingToday')}>{t('meds.nothingTodayHint')}</EmptyState>
-            ) : (
-              <ol className="relative space-y-6 sm:before:absolute sm:before:bottom-2 sm:before:left-[1.05rem] sm:before:top-2 sm:before:w-px sm:before:bg-slate-200">
-                {PARTS.filter((p) => grouped[p]).map((part) => {
-                  const Icon = PART_ICON[part]
-                  return (
-                    <li key={part} className="relative sm:pl-11">
-                      <span className="absolute left-0 top-0 hidden sm:flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-surface text-brand-700">
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <h3 className="mb-2 pt-1.5 text-sm font-semibold uppercase tracking-wide text-slate-500">{t(`meds.part.${part}`)}</h3>
-                      <div className="space-y-2">
-                        {grouped[part].map((d) => <DoseRow key={`${d.schedule_id}${d.dose_time}`} dose={d} onChange={today.setData} />)}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
-            )}
+          <StreakBadge days={month.data?.days} />
+        </div>
+        {today.error ? <Alert type="error">{today.error}</Alert> : !today.data ? <Spinner /> : doses.length === 0 ? (
+          <EmptyState icon={CalendarDays} title={t('meds.nothingToday')}>{t('meds.nothingTodayHint')}</EmptyState>
+        ) : (
+          <div className={`grid items-start gap-5 ${cols}`}>
+            {parts.map((part) => {
+              const Icon = PART_ICON[part]
+              return (
+                <div key={part} className="card space-y-3">
+                  <h3 className="flex items-center gap-2 text-xl"><Icon className="h-5 w-5 text-marigold-600" />{t(`meds.part.${part}`)}</h3>
+                  {grouped[part].map((d) => <DoseCard key={`${d.schedule_id}${d.dose_time}`} dose={d} onChange={today.setData} />)}
+                </div>
+              )
+            })}
           </div>
+        )}
+        {today.data?.as_needed.length > 0 && (
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="mr-1 font-display font-bold">{t('meds.whenNeeded')}:</span>
+            {today.data.as_needed.map((m) => <AsNeededChip key={m.id} medicine={m} />)}
+          </div>
+        )}
+      </section>
 
-          {today.data?.as_needed.length > 0 && (
-            <div className="mt-6 border-t border-slate-100 pt-5">
-              <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('meds.whenNeeded')}</h3>
-              <div className="flex flex-wrap gap-2">
-                {today.data.as_needed.map((m) => <AsNeededChip key={m.id} medicine={m} />)}
-              </div>
-            </div>
-          )}
-        </section>
+      {/* ------------------------------------------------------------ week */}
+      <section>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl sm:text-3xl">{t('meds.thisWeek')}</h2>
+            <p className="text-slate-600">{week.data?.percent != null ? t('meds.weekBarsHint') : t('meds.weekEmpty')}</p>
+          </div>
+          {week.data?.percent != null && <span className="chip-active text-base">{t('meds.weekPercent', { percent: week.data.percent })}</span>}
+        </div>
+        <div className="card px-4 py-6 sm:px-8">{week.loading && !week.data ? <Spinner /> : <AdherenceWeek data={week.data} />}</div>
+      </section>
 
-        <aside className="space-y-6">
-          <section className="card">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="text-lg font-semibold">{t('meds.thisWeek')}</h2>
-              {week.data?.percent != null && (
-                <span className="font-display text-3xl font-bold text-brand-800">{week.data.percent}%</span>
-              )}
-            </div>
-            <p className="mb-4 text-sm text-slate-500">{week.data?.percent != null ? t('meds.weekHint') : t('meds.weekEmpty')}</p>
-            {week.loading && !week.data ? <Spinner /> : <AdherenceWeek data={week.data} />}
-          </section>
-          <section className="card bg-gradient-to-br from-brand-50 to-surface">
-            <h2 className="flex items-center gap-2 text-base font-semibold"><Sparkles className="h-4 w-4 text-marigold-600" />{t('meds.fromPrescriptionTitle')}</h2>
-            <p className="mt-1 text-sm text-slate-600">{t('meds.fromPrescriptionText')}</p>
-            <Link to="/documents" className="btn-secondary mt-3 w-full"><FileText className="h-4 w-4" />{t('meds.openDocuments')}</Link>
-          </section>
-        </aside>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <ReminderSettings />
+        <FamilyAlerts />
       </div>
+
+      <section className="outlined flex flex-wrap items-center gap-4 bg-leaf p-5 text-on-pastel">
+        <span className="icon-ring h-12 w-12"><Sparkles className="h-5 w-5" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-lg font-bold">{t('meds.fromPrescriptionTitle')}</p>
+          <p>{t('meds.fromPrescriptionText')}</p>
+        </div>
+        <Link to="/documents" className="btn-secondary"><FileText className="h-4 w-4" />{t('meds.openDocuments')}</Link>
+      </section>
 
       {/* ------------------------------------------------------------ list */}
       <section>
-        <h2 className="mb-3 text-xl font-semibold">{t('meds.myMedicines')}</h2>
+        <h2 className="mb-4 text-2xl sm:text-3xl">{t('meds.myMedicines')}</h2>
         {meds.loading && !meds.data ? <Spinner /> : meds.error ? <Alert type="error">{meds.error}</Alert> : meds.data.length === 0 ? (
           <EmptyState icon={Pill} title={t('meds.noMedicines')}>
             <button className="btn-primary mt-3" onClick={() => setDialog('new')}><Plus className="h-4 w-4" />{t('meds.addMedicine')}</button>
@@ -153,6 +158,125 @@ export default function Medications() {
 }
 
 // ------------------------------------------------------------------ pieces
+const DOSE_BG = { TAKEN: 'bg-leaf', MISSED: 'bg-rose', DUE: 'bg-sun', UPCOMING: 'bg-surface', SKIPPED: 'bg-slate-100' }
+
+/** One dose inside a Morning / Afternoon / Night column, coloured by its status. */
+function DoseCard({ dose, onChange }) {
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const act = async (status) => {
+    setBusy(status)
+    setError('')
+    try { onChange?.(await markDose(dose, status)) } catch (err) { setError(errorMessage(err)) } finally { setBusy('') }
+  }
+  const bg = DOSE_BG[dose.status]
+  const pastel = bg !== 'bg-surface' && bg !== 'bg-slate-100'
+  return (
+    <article className={`rounded-2xl border-2 border-ink p-4 ${bg} ${pastel ? 'text-on-pastel' : 'text-slate-900'}`}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="font-display text-xl font-bold leading-tight">{dose.name}</p>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-ink bg-surface px-2 py-0.5 text-xs font-bold text-slate-900">
+          <Clock className="h-3.5 w-3.5" />{formatTime(dose.dose_time)}
+        </span>
+      </div>
+      <p className="mt-1">{[dose.dosage, t(`meds.formName.${dose.form}`)].filter(Boolean).join(' · ')}</p>
+      {dose.food && <p>{foodLabel(dose.food)}</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {dose.status === 'TAKEN' || dose.status === 'SKIPPED' ? (
+          <>
+            <span className="inline-flex items-center gap-1.5 font-display font-bold">
+              {dose.status === 'TAKEN' ? <Check className="h-4 w-4" /> : <CircleSlash className="h-4 w-4" />}{t(`meds.status.${dose.status}`)}
+            </span>
+            <button type="button" onClick={() => act('UNDO')} disabled={!!busy} className="ml-auto inline-flex items-center gap-1 text-xs font-semibold underline-offset-2 hover:underline">
+              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Undo2 className="h-3.5 w-3.5" />}{t('meds.undo')}
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={() => act('TAKEN')} disabled={!!busy} className="btn-secondary px-3.5 py-1.5 text-xs">
+              {busy === 'TAKEN' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+              {dose.status === 'MISSED' ? t('meds.tookItNow') : t('meds.markTaken')}
+            </button>
+            <button type="button" onClick={() => act('SKIPPED')} disabled={!!busy} className="ml-auto text-xs font-semibold underline-offset-2 hover:underline">
+              {t('meds.skip')}
+            </button>
+          </>
+        )}
+      </div>
+      {error && <p className="mt-2 text-xs font-semibold text-red-700" role="alert">{error}</p>}
+    </article>
+  )
+}
+
+/** "How to remind me": sound, spoken reminder, repeat, and phone notifications. */
+function ReminderSettings() {
+  const [prefs, setPref] = useReminderPrefs()
+  const supported = typeof Notification !== 'undefined'
+  const [permission, setPermission] = useState(supported ? Notification.permission : 'unsupported')
+  const rows = [['chime', 'meds.prefs.chime'], ['speak', 'meds.prefs.speak'], ['repeat', 'meds.prefs.repeat']]
+  return (
+    <section>
+      <h2 className="mb-4 flex items-center gap-2 text-2xl"><Bell className="h-6 w-6" />{t('meds.prefs.title')}</h2>
+      <div className="card divide-y-2 divide-dashed divide-slate-300 py-2">
+        {rows.map(([key, label]) => (
+          <label key={key} className="flex items-center justify-between gap-4 py-3.5 font-semibold">
+            {t(label)}<Switch checked={prefs[key]} onChange={(v) => setPref(key, v)} label={t(label)} />
+          </label>
+        ))}
+        {supported && (
+          <div className="flex items-center justify-between gap-4 py-3.5">
+            <span className="font-semibold">{t('meds.prefs.phone')}</span>
+            {permission === 'granted' ? (
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700"><BellRing className="h-4 w-4" />{t('meds.remindersOn')}</span>
+            ) : permission === 'denied' ? (
+              <span className="inline-flex items-center gap-1.5 text-sm text-slate-600" title={t('meds.remindersBlockedHint')}><BellOff className="h-4 w-4" />{t('meds.remindersBlocked')}</span>
+            ) : (
+              <button type="button" className="btn-secondary px-3.5 py-1.5 text-xs" onClick={async () => setPermission(await Notification.requestPermission())}>
+                <Bell className="h-3.5 w-3.5" />{t('meds.turnOnReminders')}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** "Family alerts": who is told by SMS, and the latest alerts that were sent. */
+function FamilyAlerts() {
+  const caregivers = useAsync(() => caregiverApi.list(), [])
+  const notes = useAsync(() => notificationApi.list(), [])
+  const alerts = (notes.data?.items || []).filter((n) => n.kind === 'MISSED_DOSE' && n.params?.caregivers?.length).slice(0, 4)
+  const notified = (caregivers.data || []).filter((c) => c.notify_missed_doses)
+  return (
+    <section>
+      <h2 className="mb-4 flex items-center gap-2 text-2xl"><Users className="h-6 w-6" />{t('meds.family.title')}</h2>
+      <div className="card space-y-4">
+        {notified.length ? notified.map((c) => (
+          <p key={c.id} className="font-semibold">
+            {t('meds.family.tell', { name: c.name, relation: c.relation ? ` (${c.relation})` : '' })}
+            <span className="block text-sm font-normal text-slate-600">{t('meds.family.how', { phone: c.phone })}</span>
+          </p>
+        )) : <p className="text-slate-600">{t('care.emptyText')}</p>}
+        <a href="#caregivers" className="btn-secondary px-4 py-2 text-xs"><UserPlus className="h-4 w-4" />{t('meds.family.manage')}</a>
+        {alerts.length > 0 && (
+          <div>
+            <h3 className="mb-2 text-lg">{t('meds.family.recent')}</h3>
+            <ul className="space-y-2">
+              {alerts.map((n) => (
+                <li key={n.id} className="rounded-2xl border-2 border-ink bg-clay px-4 py-2.5 text-on-pastel">
+                  <span className="block text-xs font-bold">{new Date(n.created_at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                  {notificationText(n)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
 function ReminderPermission() {
   const supported = typeof Notification !== 'undefined'
   const [state, setState] = useState(supported ? Notification.permission : 'unsupported')

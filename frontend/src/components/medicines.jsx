@@ -1,5 +1,5 @@
 import {
-  Check, CircleSlash, Clock, Droplets, GlassWater, Hand, Loader2, Moon, Package, Pill, Plus, Sunrise, Sun, Sunset, Syringe,
+  Check, CircleSlash, Clock, Droplets, Flame, GlassWater, Hand, Loader2, Moon, Package, Pill, Plus, Sunrise, Sun, Sunset, Syringe,
   Trash2, Undo2, Utensils, Wind, X, XCircle,
 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
@@ -172,40 +172,38 @@ export function DayProgress({ adherence }) {
   )
 }
 
-/** Seven days of doses as small stacked bars (taken / skipped / missed), each with a tooltip and a text label. */
+/**
+ * Seven days as tall pill bars: the fill is the share of doses taken that day. Green = every dose taken,
+ * orange = some missed or skipped. Each bar has a text label (x/y), a tooltip and a screen-reader label.
+ */
 export function AdherenceWeek({ data }) {
   if (!data) return null
-  const max = Math.max(1, ...data.days.map((d) => d.scheduled))
-  const legend = [['taken', 'bg-emerald-500', Check], ['skipped', 'bg-slate-300', CircleSlash], ['missed', 'bg-red-300', XCircle]]
+  const today = localISODate()
   return (
     <div>
-      <div className="flex items-end justify-between gap-1.5" style={{ height: '7rem' }}>
+      <div className="flex items-end justify-between gap-2">
         {data.days.map((d) => {
           const day = new Date(`${d.date}T00:00:00`)
-          const label = day.toLocaleDateString(currentLocale(), { weekday: 'short' })
+          const label = d.date === today ? t('meds.todayShort') : day.toLocaleDateString(currentLocale(), { weekday: 'short' })
           const tip = t('meds.dayTooltip', { day: day.toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'short' }),
             taken: d.taken, skipped: d.skipped, missed: d.missed, scheduled: d.scheduled })
-          const pending = d.scheduled - d.taken - d.skipped - d.missed
+          const share = d.scheduled ? d.taken / d.scheduled : 0
+          const full = d.scheduled > 0 && d.taken === d.scheduled
           return (
-            <div key={d.date} className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5" title={tip}>
-              <div className="flex w-full max-w-9 flex-col-reverse gap-0.5" style={{ height: `${(100 * d.scheduled) / max}%` }} role="img" aria-label={tip}>
-                {d.scheduled === 0 && <span className="h-1 rounded-full bg-slate-200" />}
-                {d.taken > 0 && <span className="rounded-b-[4px] rounded-t-[2px] bg-emerald-500" style={{ flex: d.taken }} />}
-                {d.skipped > 0 && <span className="rounded-[2px] bg-slate-300" style={{ flex: d.skipped }} />}
-                {d.missed > 0 && <span className="rounded-[2px] bg-red-300" style={{ flex: d.missed }} />}
-                {pending > 0 && <span className="rounded-t-[4px] rounded-b-[2px] border border-dashed border-slate-300" style={{ flex: pending }} />}
+            <div key={d.date} className="flex flex-1 flex-col items-center gap-2" title={tip}>
+              <div className="relative h-28 w-full max-w-12 overflow-hidden rounded-full border-2 border-ink bg-slate-100" role="img" aria-label={tip}>
+                <span className={`absolute inset-x-0 bottom-0 transition-[height] ${full ? 'bg-primary' : 'bg-marigold-600'}`}
+                  style={{ height: `${Math.round(share * 100)}%` }} />
               </div>
-              <span className="text-[11px] font-medium text-slate-500">{label}</span>
+              <span className="font-display text-sm font-bold">{label}</span>
+              <span className="-mt-1.5 text-xs text-slate-600">{d.scheduled ? `${d.taken}/${d.scheduled}` : '–'}</span>
             </div>
           )
         })}
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-        {legend.map(([key, color, Icon]) => (
-          <li key={key} className="inline-flex items-center gap-1.5">
-            <span className={`h-2.5 w-2.5 rounded-sm ${color}`} aria-hidden="true" /><Icon className="h-3 w-3" aria-hidden="true" />{t(`meds.legend.${key}`)}
-          </li>
-        ))}
+      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-700">
+        <li className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-2 border-ink bg-primary" aria-hidden="true" /><Check className="h-3 w-3" aria-hidden="true" />{t('meds.legend.allTaken')}</li>
+        <li className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-2 border-ink bg-marigold-600" aria-hidden="true" /><XCircle className="h-3 w-3" aria-hidden="true" />{t('meds.legend.someMissed')}</li>
       </ul>
     </div>
   )
@@ -385,8 +383,37 @@ export function Switch({ checked, onChange, label, disabled }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled}
       onClick={(e) => { e.preventDefault(); onChange(!checked) }}
-      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-50 ${checked ? 'bg-primary' : 'bg-slate-300'}`}>
-      <span className={`inline-block h-5 w-5 rounded-full bg-surface shadow transition ${checked ? 'translate-x-6' : 'translate-x-1'}`} />
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-ink transition disabled:opacity-50 ${checked ? 'bg-primary' : 'bg-slate-200'}`}>
+      <span className={`inline-block h-4.5 w-4.5 rounded-full border-2 border-ink bg-surface transition ${checked ? 'translate-x-5.5' : 'translate-x-0.5'}`} />
     </button>
+  )
+}
+
+// ------------------------------------------------------------------ streak (terracotta milestone)
+/** Consecutive days, ending today or yesterday, on which every scheduled dose was taken. Days with no doses are skipped. */
+export function streakFrom(days) {
+  if (!days?.length) return 0
+  const list = [...days].reverse() // newest first
+  const today = list[0]
+  let count = 0
+  for (const [i, d] of list.entries()) {
+    if (d.scheduled === 0) continue
+    const complete = d.taken === d.scheduled
+    if (i === 0 && !complete && d === today) continue // today is still in progress: start from yesterday
+    if (!complete) break
+    count += 1
+  }
+  return count
+}
+
+export function StreakBadge({ days, className = '' }) {
+  const n = streakFrom(days)
+  if (n < 1) return null
+  return (
+    <span className={`inline-flex items-center gap-2 rounded-full border-2 border-ink bg-marigold-400 py-1 pl-1 pr-3 font-display text-sm font-bold text-on-accent shadow-[2px_2px_0_0_var(--color-shadow)] ${className}`}
+      title={t('meds.streakHint')}>
+      <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-ink bg-red-600 text-white"><Flame className="h-3.5 w-3.5" /></span>
+      {t('meds.streak', { n })}
+    </span>
   )
 }

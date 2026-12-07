@@ -1,5 +1,5 @@
 {
-  "app.name": "Rural Health Assistant",
+  "app.name": "Sehat Saathi",
   "nav.dashboard": "Dashboard",
   "nav.documents": "Documents",
   "nav.history": "Medical History",
@@ -48,5 +48,15 @@
   "home.languagesTitle": "Choose your language",
   "home.languagesText": "Tap a greeting: the whole app switches to that language.",
   "home.emergencyTitle": "In an emergency, do not wait",
-  "home.emergencyText": "Chest pain, trouble breathing, fainting, fits or heavy bleeding: call 108 now."
+  "home.emergencyText": "Chest pain, trouble breathing, fainting, fits or heavy bleeding: call 108 now.",
+  "nav.home": "Home",
+  "nav.records": "My Records",
+  "nav.explain": "Explain Simply",
+  "nav.symptoms": "Symptoms",
+  "shell.ambulance": "Ambulance · 108",
+  "shell.ambulanceText": "Free, day and night. Tap to call.",
+  "shell.sos": "SOS",
+  "prefs.display": "Display",
+  "prefs.lightShort": "Light",
+  "prefs.darkShort": "Dark"
 }

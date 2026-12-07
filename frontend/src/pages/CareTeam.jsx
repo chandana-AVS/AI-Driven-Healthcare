@@ -33,7 +33,7 @@ export default function CareTeam() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title={t('careTeam.title')} subtitle={t('careTeam.subtitle')} />
+      <PageHeader badge={t('careTeam.badge')} title={t('careTeam.title')} subtitle={t('careTeam.subtitle')} />
       <Alert type={message.type || 'info'}>{message.text}</Alert>
 
       <section>

@@ -1,5 +1,5 @@
 import {
-  Ambulance, Baby, Bone, Brain, Check, ChevronDown, Copy, Dog, Droplet, ExternalLink, Flame, HeartPulse, Hospital, Loader2,
+  Ambulance, X, Baby, Bone, Brain, Check, ChevronDown, Copy, Dog, Droplet, ExternalLink, Flame, HeartPulse, Hospital, Loader2,
   LocateFixed, MapPin, MessageSquareText, Navigation, Phone, PhoneCall, Pill, ShieldAlert, Siren, Skull, Sun, Users, Wind,
   Zap,
 } from 'lucide-react'
@@ -69,28 +69,36 @@ export default function Emergency() {
   const speaker = useSpeaker({ server: !!user })
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-12">
+      <div>
+        <span className="eyebrow">{t('emergency.badge')}</span>
+        <h1 className="mt-3 text-4xl sm:text-5xl">{t('emergency.heading')}</h1>
+        <p className="mt-2 max-w-2xl text-lg text-slate-600">{t('emergency.subtitle')}</p>
+      </div>
+
       {/* ------------------------------------------------------------ call now */}
-      <section className="relative overflow-hidden rounded-[2rem] border border-red-200 bg-gradient-to-br from-red-50 via-surface to-surface p-6 sm:p-10">
-        <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto]">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-red-700">{t('emergency.eyebrow')}</p>
-            <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{t('emergency.title')}</h1>
-            <p className="mt-3 max-w-2xl text-lg text-slate-700">{t('emergency.subtitle')}</p>
-            <ul className="mt-4 grid max-w-2xl gap-x-6 gap-y-1.5 text-sm text-slate-700 sm:grid-cols-2">
-              {range(6).map((i) => <li key={i} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-red-400" />{t(`emergency.sign.${i}`)}</li>)}
-            </ul>
-          </div>
-          <a href="tel:108" className="group flex flex-col items-center gap-3 justify-self-center" aria-label={t('emergency.call108')}>
-            <span className="relative flex h-40 w-40 items-center justify-center">
-              <span className="absolute inset-0 rounded-full bg-red-200/60 animate-breathe" aria-hidden="true" />
-              <span className="relative flex h-32 w-32 flex-col items-center justify-center rounded-full bg-red-600 text-white shadow-[0_20px_40px_-15px_rgb(150_50_45/0.6)] transition group-hover:bg-red-500 group-active:scale-95">
-                <PhoneCall className="h-8 w-8" />
-                <span className="font-display text-4xl font-extrabold leading-none">108</span>
-              </span>
-            </span>
-            <span className="font-semibold text-red-800">{t('emergency.call108')}</span>
-          </a>
+      <a href="tel:108" className="outlined press flex items-center gap-5 bg-red-600 p-6 text-white sm:p-8" aria-label={t('emergency.call108')}>
+        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-white text-red-600">
+          <Ambulance className="h-10 w-10" />
+        </span>
+        <span className="min-w-0">
+          <span className="block font-display text-3xl font-extrabold leading-tight sm:text-5xl">{t('emergency.callBanner')}</span>
+          <span className="mt-1 block text-lg text-white/90">{t('emergency.callBannerText')}</span>
+        </span>
+      </a>
+
+      {/* ------------------------------------------------------------ helplines */}
+      <section>
+        <h2 className="text-2xl sm:text-3xl">{t('emergency.helplinesTitle')}</h2>
+        <p className="mb-4 text-slate-600">{t('emergency.helplinesNote')}</p>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+          {HELPLINES.filter((h) => !h.primary).map(({ number, key }, i) => (
+            <a key={number} href={`tel:${number}`} className={`tile flex-col items-start gap-1 p-4 text-on-pastel ${PASTELS[i % PASTELS.length]}`}>
+              <span className="flex items-center gap-2 font-display text-3xl font-extrabold leading-none"><Phone className="h-6 w-6" />{number}</span>
+              <span className="font-display text-lg font-bold leading-tight">{t(`emergency.line.${key}`)}</span>
+              <span className="text-sm">{t(`emergency.lineText.${key}`)}</span>
+            </a>
+          ))}
         </div>
       </section>
 
@@ -99,41 +107,28 @@ export default function Emergency() {
         <OperatorCard location={location} />
       </div>
 
-      {/* ------------------------------------------------------------ helplines */}
+      {/* ------------------------------------------------------------ first aid */}
       <section>
-        <h2 className="mb-1 text-2xl font-bold">{t('emergency.helplinesTitle')}</h2>
-        <p className="mb-4 text-sm text-slate-500">{t('emergency.helplinesNote')}</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {HELPLINES.map(({ number, key, icon: Icon, primary }) => (
-            <a key={number} href={`tel:${number}`}
-              className={`card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-brand-300 ${primary ? 'border-red-200 bg-red-50' : ''}`}>
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${primary ? 'bg-red-600 text-white' : 'bg-brand-50 text-brand-700'}`}><Icon className="h-5 w-5" /></span>
-              <span className="min-w-0">
-                <span className="block font-display text-xl font-bold leading-tight text-slate-900">{number}</span>
-                <span className="block text-xs text-slate-600">{t(`emergency.line.${key}`)}</span>
-              </span>
-            </a>
-          ))}
+        <h2 className="text-2xl sm:text-3xl">{t('fa.title')}</h2>
+        <p className="mb-4 text-slate-600">{t('fa.subtitle')}</p>
+        <div className="card divide-y-2 divide-dashed divide-slate-300 px-5 py-1 sm:px-6">
+          {GUIDES.map((g, i) => <FirstAidRow key={g.key} guide={g} speaker={speaker} defaultOpen={i === 0} />)}
         </div>
+        <p className="mt-3 text-xs text-slate-500">{t('fa.disclaimer')}</p>
       </section>
-
-      {user?.role === 'PATIENT' && <MyContacts />}
 
       <NearbyFacilities location={location} />
 
-      {/* ------------------------------------------------------------ first aid */}
-      <section>
-        <p className="eyebrow">{t('fa.eyebrow')}</p>
-        <h2 className="mt-1 text-2xl font-bold">{t('fa.title')}</h2>
-        <p className="mb-5 mt-1 max-w-3xl text-slate-600">{t('fa.subtitle')}</p>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {GUIDES.map((g) => <FirstAidCard key={g.key} guide={g} speaker={speaker} />)}
-        </div>
-        <p className="mt-4 text-xs text-slate-500">{t('fa.disclaimer')}</p>
-      </section>
+      {user?.role === 'PATIENT' && <MyContacts />}
+
+      <ul className="grid gap-x-6 gap-y-2 rounded-[1.25rem] border-2 border-dashed border-slate-300 p-5 text-slate-700 sm:grid-cols-2">
+        {range(6).map((i) => <li key={i} className="flex gap-2"><Siren className="mt-1 h-4 w-4 shrink-0 text-red-600" />{t(`emergency.sign.${i}`)}</li>)}
+      </ul>
     </div>
   )
 }
+
+const PASTELS = ['bg-rose', 'bg-sky', 'bg-sun', 'bg-leaf', 'bg-clay']
 
 function AlertFamily({ user, location }) {
   const [state, setState] = useState({ status: 'idle', result: null, error: '' })
@@ -237,21 +232,20 @@ function MyContacts() {
   ]
   return (
     <section>
-      <h2 className="mb-3 text-2xl font-bold">{t('emergency.myContacts')}</h2>
+      <h2 className="mb-4 text-2xl sm:text-3xl">{t('emergency.myContacts')}</h2>
       {people.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-slate-300 p-5 text-sm text-slate-600">
           {t('emergency.noContacts')} <Link to="/medications#caregivers" className="font-semibold text-brand-700 hover:underline">{t('emergency.manageContacts')}</Link>
         </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           {people.map((p) => (
-            <a key={p.phone} href={`tel:${p.phone}`} className="card flex items-center gap-3 p-4 transition hover:border-brand-300">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-marigold-100 font-display font-bold text-marigold-800">{p.name.slice(0, 1).toUpperCase()}</span>
+            <a key={p.phone} href={`tel:${p.phone}`} className="tile bg-sun p-4 text-on-pastel">
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{p.name}</span>
-                <span className="block truncate text-xs text-slate-500">{p.relation || p.phone}</span>
+                <span className="block truncate font-display text-lg font-bold">{p.name}</span>
+                <span className="block truncate text-sm">{[p.relation, p.phone].filter(Boolean).join(' · ')}</span>
               </span>
-              <Phone className="h-4 w-4 text-brand-700" />
+              <span className="icon-ring h-12 w-12"><Phone className="h-5 w-5" /></span>
             </a>
           ))}
         </div>
@@ -319,7 +313,7 @@ function NearbyFacilities({ location }) {
     <section>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold">{t('emergency.nearbyTitle')}</h2>
+          <h2 className="text-2xl sm:text-3xl">{t('emergency.nearbyTitle')}</h2>
           <p className="text-sm text-slate-500">{t('emergency.nearbySubtitle')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -350,17 +344,17 @@ function NearbyFacilities({ location }) {
                   const Icon = KINDS[f.kind]
                   return (
                     <li key={f.id} className="card flex flex-wrap items-center gap-3 p-4">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"><Icon className="h-5 w-5" /></span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">{f.name}</p>
-                        <p className="text-xs text-slate-500">
-                          {t(`emergency.kind.${f.kind}`)} · {t('emergency.km', { km: f.distance < 10 ? f.distance.toFixed(1) : Math.round(f.distance) })}
-                          {f.emergency && <span className="ml-2 badge bg-red-50 text-red-800">{t('emergency.hasEmergency')}</span>}
-                        </p>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap gap-1.5 text-xs font-bold">
+                          <span className="rounded-full border-2 border-ink bg-leaf px-2 py-0.5 text-on-pastel"><Icon className="mr-1 inline h-3 w-3" />{t(`emergency.kind.${f.kind}`)}</span>
+                          <span className="rounded-full border-2 border-ink px-2 py-0.5">{t('emergency.km', { km: f.distance < 10 ? f.distance.toFixed(1) : Math.round(f.distance) })}</span>
+                          {f.emergency && <span className="rounded-full border-2 border-ink bg-rose px-2 py-0.5 text-on-pastel">{t('emergency.hasEmergency')}</span>}
+                        </div>
+                        <p className="truncate font-display text-lg font-bold">{f.name}</p>
                       </div>
                       <div className="flex gap-1.5">
-                        {f.phone && <a href={`tel:${f.phone.split(/[;,]/)[0].trim()}`} className="btn-secondary px-2.5 py-1.5 text-xs"><Phone className="h-3.5 w-3.5" />{t('emergency.call')}</a>}
-                        <a href={`https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lon}`} target="_blank" rel="noreferrer" className="btn-secondary px-2.5 py-1.5 text-xs">
+                        {f.phone && <a href={`tel:${f.phone.split(/[;,]/)[0].trim()}`} className="btn-accent px-3 py-1.5 text-xs"><Phone className="h-3.5 w-3.5" />{t('emergency.call')}</a>}
+                        <a href={`https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lon}`} target="_blank" rel="noreferrer" className="btn-secondary px-3 py-1.5 text-xs">
                           <Navigation className="h-3.5 w-3.5" />{t('emergency.directions')}
                         </a>
                       </div>
@@ -383,43 +377,41 @@ function NearbyFacilities({ location }) {
   )
 }
 
-function FirstAidCard({ guide, speaker }) {
-  const [open, setOpen] = useState(false)
+function FirstAidRow({ guide, speaker, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen)
   const Icon = guide.icon
   const k = `fa.${guide.key}`
   const steps = range(guide.do).map((i) => t(`${k}.do.${i}`))
   const donts = range(guide.dont).map((i) => t(`${k}.dont.${i}`))
   const spoken = [t(`${k}.title`), t(`${k}.when`), ...steps, t('fa.dontTitle'), ...donts].join('. ')
   return (
-    <article className={`card flex flex-col p-0 transition ${open ? 'border-brand-200 md:col-span-2 xl:col-span-1' : ''}`}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex items-center gap-3 p-5 text-left">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-700"><Icon className="h-5 w-5" /></span>
+    <article>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-3 py-4 text-left">
+        <Icon className="h-5 w-5 shrink-0 text-red-600" />
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-lg font-bold leading-tight text-slate-900">{t(`${k}.title`)}</span>
-          <span className="block text-sm text-slate-500">{t(`${k}.when`)}</span>
+          <span className="block font-display text-lg font-bold leading-tight">{t(`${k}.title`)}</span>
+          {!open && <span className="block truncate text-sm text-slate-600">{t(`${k}.when`)}</span>}
         </span>
-        <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`h-5 w-5 shrink-0 transition ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="space-y-4 border-t border-slate-100 px-5 pb-5 pt-4 animate-fade">
-          <div className="flex items-center justify-between gap-2 rounded-2xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
-            <span>{t(`${k}.call`)}</span>
-            <a href="tel:108" className="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1 text-white"><PhoneCall className="h-3.5 w-3.5" />108</a>
-          </div>
+        <div className="space-y-4 pb-5 pl-8 animate-fade">
+          <p className="text-slate-700">{t(`${k}.when`)}</p>
+          <a href="tel:108" className="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-rose px-4 py-1.5 font-display font-bold text-on-pastel">
+            <PhoneCall className="h-4 w-4" />{t(`${k}.call`)}
+          </a>
+          <ol className="space-y-2.5">
+            {steps.map((s, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-marigold-400 font-display text-sm font-extrabold text-on-accent">{i + 1}</span>
+                <span className="pt-0.5">{s}</span>
+              </li>
+            ))}
+          </ol>
           <div>
-            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-emerald-800">{t('fa.doTitle')}</h3>
-            <ol className="space-y-2">
-              {steps.map((s, i) => (
-                <li key={i} className="flex gap-3 text-sm text-slate-700">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">{i + 1}</span>{s}
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div>
-            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-red-800">{t('fa.dontTitle')}</h3>
+            <h3 className="mb-2 font-display text-base font-bold text-red-700">{t('fa.dontTitle')}</h3>
             <ul className="space-y-1.5">
-              {donts.map((s, i) => <li key={i} className="flex gap-2 text-sm text-slate-700"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-400" />{s}</li>)}
+              {donts.map((s, i) => <li key={i} className="flex gap-2"><X className="mt-1 h-4 w-4 shrink-0 text-red-600" />{s}</li>)}
             </ul>
           </div>
           <SpeakButton speaker={speaker} text={spoken} language={currentLanguage()} id={k} label={t('fa.readAloud')} />

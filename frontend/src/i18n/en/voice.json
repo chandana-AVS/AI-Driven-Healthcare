@@ -1,7 +1,7 @@
 {
-  "voice.eyebrow": "Voice health guidance",
-  "voice.title": "Just ask out loud",
-  "voice.subtitle": "Tap the microphone and speak your health question in your own language. You will hear the answer, and can read it too.",
+  "voice.eyebrow": "No typing needed",
+  "voice.title": "Ask by voice",
+  "voice.subtitle": "Press the big button and speak. The answer is read back to you in your language.",
   "voice.speakIn": "I will speak in",
   "voice.autoSpeakOn": "Answers read aloud",
   "voice.autoSpeakOff": "Answers shown only",
@@ -43,5 +43,8 @@
   "voice.notHeard": "Sorry, I could not hear any words. Please try again a little closer.",
   "voice.transcribeFailed": "Could not understand the recording. Please try again.",
   "voice.noVoice": "No voice is available for this language on this device.",
-  "voice.loginToListen": "Log in to hear this in your language."
+  "voice.loginToListen": "Log in to hear this in your language.",
+  "voice.autoLanguage": "Any language",
+  "voice.autoHint": "Speak in English, Telugu, Hindi, Tamil, Kannada or Malayalam. I will understand and answer in the same language.",
+  "voice.fixedHint": "I will listen for {language} only. Choose “Any language” to switch freely."
 }

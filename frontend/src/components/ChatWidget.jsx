@@ -1,4 +1,4 @@
-import { BookOpen, Loader2, LogIn, MessageCircleHeart, PhoneCall, RotateCcw, Send, UserPlus, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, History, Loader2, LogIn, MessageCircleHeart, PhoneCall, RotateCcw, Send, UserPlus, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -6,6 +6,7 @@ import { usePreferences } from '../context/PreferencesContext'
 import { useSessionState } from '../hooks/useSessionState'
 import { t } from '../i18n'
 import { aiApi, errorMessage } from '../services/api'
+import { ConversationList, historyToMessages, useConversations } from './ChatHistory'
 import { MicButton, SpeakButton, useSpeaker } from './voice'
 
 /** Any page can open the chat, e.g. a button on the homepage: window.dispatchEvent(new Event(OPEN_CHAT_EVENT)). */
@@ -42,9 +43,9 @@ export default function ChatWidget() {
     <>
       {open && (
         <section role="dialog" aria-label={t('chat.title')}
-          className="fixed inset-x-2 bottom-2 z-40 flex h-[min(38rem,calc(100dvh-1rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-surface shadow-2xl sm:inset-x-auto sm:bottom-24 sm:right-6 sm:h-[min(38rem,calc(100dvh-8rem))] sm:w-[25rem]">
+          className="fixed inset-x-2 bottom-2 z-50 flex h-[min(38rem,calc(100dvh-1rem))] flex-col overflow-hidden rounded-[1.25rem] border-2 border-ink bg-surface shadow-[6px_6px_0_0_var(--color-shadow)] sm:inset-x-auto sm:bottom-24 sm:right-6 sm:h-[min(38rem,calc(100dvh-8rem))] sm:w-[25rem]">
           <header className="flex items-center gap-3 bg-deep px-4 py-3 text-white">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-on-deep-accent text-deep">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-marigold-400 text-on-accent">
               <MessageCircleHeart className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
@@ -62,7 +63,7 @@ export default function ChatWidget() {
 
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
         aria-label={open ? t('chat.close') : t('chat.open')}
-        className={`fixed bottom-4 right-4 z-40 items-center gap-2 rounded-full bg-on-deep-accent px-4 py-3.5 font-semibold text-deep shadow-xl ring-4 ring-white/60 transition hover:bg-marigold-100 focus:outline-none focus-visible:ring-brand-500 sm:bottom-6 sm:right-6 ${open ? 'hidden sm:flex' : 'flex'}`}>
+        className={`fixed bottom-24 right-4 z-40 items-center gap-2 rounded-full border-2 border-ink bg-marigold-400 px-4 py-3 font-display font-bold text-on-accent shadow-[3px_3px_0_0_var(--color-shadow)] press focus:outline-none focus-visible:ring-4 focus-visible:ring-marigold-400/60 lg:bottom-6 lg:right-6 ${open ? 'hidden sm:flex' : 'flex'}`}>
         {open ? <X className="h-6 w-6" /> : <MessageCircleHeart className="h-6 w-6" />}
         <span className="hidden sm:inline">{open ? t('chat.close') : t('chat.open')}</span>
       </button>
@@ -87,6 +88,8 @@ function SignedOut({ onNavigate }) {
 function ChatBody({ user }) {
   const { language } = usePreferences()
   const [messages, setMessages] = useSessionState(`${user.id}:chat:messages`, [])
+  const [conversationId, setConversationId] = useSessionState(`${user.id}:chat:conversation`, null)
+  const [showHistory, setShowHistory] = useState(false)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -109,14 +112,16 @@ function ChatBody({ user }) {
     setBusy(true)
     try {
       const { data } = await aiApi.chat({
-        language,
+        language, conversation_id: conversationId || undefined,
         messages: next.slice(-HISTORY_SENT).map(({ role, content }) => ({ role, content: content.slice(0, 4000) })),
       })
+      setConversationId(data.conversation_id)
       setMessages([...next, {
-        role: 'assistant', content: data.reply, emergency: data.is_emergency,
+        role: 'assistant', content: data.reply, lang: data.reply_language, emergency: data.is_emergency,
         suggestions: data.suggestions, related: data.related_content,
       }])
     } catch (err) {
+      if (err?.response?.status === 404) setConversationId(null) // the saved chat was deleted: next try starts a new one
       setMessages(messages) // drop the unanswered question and give it back to the user to retry
       setDraft(question)
       setError(errorMessage(err, t('chat.failed')))
@@ -124,6 +129,16 @@ function ChatBody({ user }) {
       setBusy(false)
       inputRef.current?.focus()
     }
+  }
+
+  const startNew = () => { setMessages([]); setConversationId(null); setError(''); setShowHistory(false) }
+
+  if (showHistory) {
+    return (
+      <HistoryPanel activeId={conversationId} onBack={() => setShowHistory(false)}
+        onOpen={(convo) => { setConversationId(convo.id); setMessages(historyToMessages(convo)); setError(''); setShowHistory(false) }}
+        onDeleted={(id) => { if (id === conversationId) { setMessages([]); setConversationId(null) } }} />
+    )
   }
 
   const last = messages[messages.length - 1]
@@ -142,7 +157,7 @@ function ChatBody({ user }) {
             )}
             <Bubble role={m.role}>{m.content}</Bubble>
             {m.role === 'assistant' && (
-              <SpeakButton speaker={speaker} text={m.content} language={language} id={`chat${i}`} label={t('voice.listen')} className="ml-1" />
+              <SpeakButton speaker={speaker} text={m.content} language={m.lang || language} id={`chat${i}`} label={t('voice.listen')} className="ml-1" />
             )}
             {m.related?.length > 0 && (
               <ul className="ml-1 space-y-1 text-sm">
@@ -189,15 +204,35 @@ function ChatBody({ user }) {
         </div>
         <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
           <span>{t('chat.disclaimer')}</span>
-          {messages.length > 0 && (
-            <button type="button" onClick={() => { setMessages([]); setError('') }} disabled={busy}
-              className="inline-flex shrink-0 items-center gap-1 font-semibold hover:text-slate-800">
-              <RotateCcw className="h-3 w-3" />{t('chat.clear')}
+          <span className="flex shrink-0 items-center gap-3">
+            <button type="button" onClick={() => setShowHistory(true)} disabled={busy}
+              className="inline-flex items-center gap-1 font-semibold hover:text-slate-800">
+              <History className="h-3 w-3" />{t('history.short')}
             </button>
-          )}
+            {messages.length > 0 && (
+              <button type="button" onClick={startNew} disabled={busy}
+                className="inline-flex items-center gap-1 font-semibold hover:text-slate-800">
+                <RotateCcw className="h-3 w-3" />{t('chat.clear')}
+              </button>
+            )}
+          </span>
         </div>
       </form>
     </>
+  )
+}
+
+function HistoryPanel({ activeId, onBack, onOpen, onDeleted }) {
+  const history = useConversations()
+  return (
+    <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">
+        <ArrowLeft className="h-4 w-4" />{t('history.back')}
+      </button>
+      <h3 className="font-display text-lg font-bold">{t('history.title')}</h3>
+      <p className="text-xs text-slate-600">{t('history.subtitle')}</p>
+      <ConversationList history={history} activeId={activeId} onOpen={onOpen} onDeleted={onDeleted} compact />
+    </div>
   )
 }
 

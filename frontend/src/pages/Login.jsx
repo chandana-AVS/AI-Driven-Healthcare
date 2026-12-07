@@ -49,7 +49,8 @@ export default function Login() {
   return (
     <div className="mx-auto max-w-md">
       <div className="card p-7">
-        <h1 className="text-2xl font-bold">{t('auth.login.title')}</h1>
+        <span className="eyebrow">{t('auth.login.badge')}</span>
+        <h1 className="mt-3 text-4xl">{t('auth.login.title')}</h1>
         <p className="mt-1 text-sm text-slate-500">{t('auth.login.subtitle')}</p>
         {location.state?.registered && <Alert type="success" className="mt-4">{t('auth.login.registeredSuccess')}</Alert>}
         {location.state?.verified && <Alert type="success" className="mt-4">{t('auth.login.verifiedSuccess')}</Alert>}

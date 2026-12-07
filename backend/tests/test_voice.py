@@ -152,3 +152,51 @@ def test_long_articles_are_split(sarvam):
     audio = voice_service.synthesize_long(text, "te")
     assert len(sarvam) >= 2 and all(len(c[1]["json"]["text"]) <= 2500 for c in sarvam)
     assert audio == b"ID3-sarvam" * len(voice_service._chunks(text))  # identical pieces come from the cache
+
+
+# ----------------------------------------------------------------------------- Murf (speaking voice)
+MURF_VOICES = [
+    {"voiceId": "en-US-natalie", "locale": "en-US", "gender": "Female", "supportedLocales": {"en-US": {}}},
+    {"voiceId": "hi-IN-kabir", "locale": "hi-IN", "gender": "Male", "supportedLocales": {"hi-IN": {}}},
+    {"voiceId": "hi-IN-ayushi", "locale": "hi-IN", "gender": "Female", "supportedLocales": {"hi-IN": {}, "en-IN": {}}},
+    {"voiceId": "en-IN-isha", "locale": "en-IN", "gender": "Female", "supportedLocales": {"en-IN": {}, "te-IN": {}}},
+]
+
+
+@pytest.fixture
+def murf(monkeypatch):
+    monkeypatch.setattr(settings, "MURF_API_KEY", "murf_test")
+    monkeypatch.setattr(voice_service, "_murf_voice_list", None)
+    calls = []
+
+    def request(method, path, **kwargs):
+        calls.append((method, path, kwargs))
+        if path == "/speech/voices":
+            return MURF_VOICES
+        return {"encodedAudio": base64.b64encode(b"ID3-murf").decode(), "audioLengthInSeconds": 2}
+
+    monkeypatch.setattr(voice_service, "_murf_request", request)
+    return calls
+
+
+def test_murf_reads_answers_aloud(client, patient, murf, sarvam):
+    res = speak(client, patient["headers"], text="नमस्ते", language="hi")
+    assert res.status_code == 200 and res.content == b"ID3-murf"
+    body = [c for c in murf if c[1] == "/speech/generate"][0][2]["json"]
+    assert body["voiceId"] == "hi-IN-ayushi"  # native Hindi voice, preferred (female) gender
+    assert body["locale"] == "hi-IN" and body["format"] == "MP3" and body["encodeAsBase64"] is True
+    assert not [c for c in sarvam if c[0] == "/text-to-speech"]  # Sarvam is not used for speech
+    assert voice_service.murf_voice_for("te") == "en-IN-isha"  # a voice that lists te-IN
+    assert speak(client, patient["headers"], text="नमस्ते", language="hi").content == b"ID3-murf"
+    assert len([c for c in murf if c[1] == "/speech/generate"]) == 1  # cached
+
+
+def test_murf_without_a_voice_falls_back_to_sarvam(client, patient, murf, sarvam):
+    res = speak(client, patient["headers"], text="வணக்கம்", language="ta")  # no Tamil voice in the list
+    assert res.status_code == 200 and res.content == b"ID3-sarvam"
+
+
+def test_fixed_murf_voice(monkeypatch, murf):
+    monkeypatch.setattr(settings, "MURF_VOICES", "ta=ta-IN-iniya, hi=hi-IN-kabir")
+    assert voice_service.murf_voice_for("ta") == "ta-IN-iniya"
+    assert voice_service.murf_voice_for("hi") == "hi-IN-kabir"
