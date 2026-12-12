@@ -1,5 +1,6 @@
 import { BookOpen, ChevronRight, Clock, FileText, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { RecentChats, SignedInStrip } from '../components/account'
 import { Alert, EmptyState, PageHeader, Spinner, StatCard, StatusBadge } from '../components/ui'
 import { useAuth } from '../context/AuthContext'
 import { useAsync } from '../hooks/useAsync'
@@ -21,6 +22,7 @@ export default function WorkerDashboard() {
 
   return (
     <div className="space-y-8">
+      <SignedInStrip />
       <PageHeader title={t('worker.dashboard.welcome', { name: user.full_name })} subtitle={[p.designation, p.organization].filter(Boolean).join(' · ')} />
 
       {p.verification_status === 'PENDING' && (
@@ -67,6 +69,8 @@ export default function WorkerDashboard() {
           </div>
         )}
       </section>
+
+      <RecentChats limit={2} />
 
       <section>
         <div className="mb-3 flex items-center justify-between">

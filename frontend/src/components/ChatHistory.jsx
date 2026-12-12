@@ -17,15 +17,19 @@ export function historyToMessages(conversation) {
   }))
 }
 
+/** Fired after a chat is saved or deleted, so every history list on screen refreshes itself. */
+export const HISTORY_CHANGED_EVENT = 'chat-history-changed'
+export const notifyHistoryChanged = () => window.dispatchEvent(new Event(HISTORY_CHANGED_EVENT))
+
 /** { items, loading, error, reload, remove, open } for the account's saved conversations. */
-export function useConversations() {
+export function useConversations(limit = 50) {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const reload = useCallback(async () => {
     try {
-      const { data } = await aiApi.conversations({ limit: 50 })
+      const { data } = await aiApi.conversations({ limit })
       setItems(data)
       setError('')
     } catch (err) {
@@ -33,13 +37,18 @@ export function useConversations() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [limit])
 
-  useEffect(() => { reload() }, [reload])
+  useEffect(() => {
+    reload()
+    window.addEventListener(HISTORY_CHANGED_EVENT, reload)
+    return () => window.removeEventListener(HISTORY_CHANGED_EVENT, reload)
+  }, [reload])
 
   const remove = useCallback(async (id) => {
     await aiApi.deleteConversation(id)
     setItems((list) => list.filter((c) => c.id !== id))
+    notifyHistoryChanged()
   }, [])
 
   const open = useCallback(async (id) => (await aiApi.conversation(id)).data, [])

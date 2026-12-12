@@ -1,4 +1,7 @@
-import { Ambulance, ArrowRight, Camera, FileHeart, LogIn, MessageCircleHeart, ScanText, Stethoscope, UserPlus } from 'lucide-react'
+import {
+  Ambulance, ArrowRight, Bell, Camera, FileHeart, FolderHeart, History, Lock, LogIn, MessageCircleHeart, ScanText, Stethoscope, UserPlus, UserRound,
+  Users,
+} from 'lucide-react'
 import { Link, Navigate } from 'react-router-dom'
 import { openChat } from '../components/ChatWidget'
 import PillChart from '../components/PillChart'
@@ -12,6 +15,14 @@ const STEPS = [
   { icon: Camera, key: 'photo', bg: 'bg-sun' },
   { icon: ScanText, key: 'read', bg: 'bg-leaf' },
   { icon: FileHeart, key: 'understand', bg: 'bg-sky' },
+]
+
+// What a free account adds; shown locked to guests.
+const UNLOCKS = [
+  { icon: History, key: 'history' },
+  { icon: Bell, key: 'reminders' },
+  { icon: FolderHeart, key: 'records' },
+  { icon: Users, key: 'careTeam' },
 ]
 
 const GREETINGS = [
@@ -33,14 +44,21 @@ export default function Home() {
 
   return (
     <div className="space-y-14">
-      <Hero actions={(
+      <Hero eyebrow={(
+        <p className="inline-flex w-fit items-center gap-2 rounded-full border-2 border-dashed px-3 py-1 font-display text-sm font-bold text-marigold-400"
+          style={{ borderColor: 'var(--color-marigold-400)' }}>
+          <UserRound className="h-4 w-4" />{t('home.guest.eyebrow')}
+        </p>
+      )} actions={(
         <>
           <Link to="/register?role=patient" className="btn-accent px-6 py-3 text-base"><UserPlus className="h-5 w-5" />{t('home.registerPatient')}</Link>
           <Link to="/register?role=worker" className="btn-secondary px-6 py-3 text-base"><Stethoscope className="h-5 w-5" />{t('home.registerWorker')}</Link>
         </>
       )} />
 
-      <TaskTiles />
+      <GuestUnlocks />
+
+      <TaskTiles guest />
 
       {/* how it works */}
       <section>
@@ -109,5 +127,37 @@ export default function Home() {
         </a>
       </section>
     </div>
+  )
+}
+
+/** Guest-only card: what signing in adds, each item shown with a lock. */
+function GuestUnlocks() {
+  return (
+    <section className="rounded-[1.25rem] border-2 border-dashed border-ink bg-marigold-50 p-5 sm:p-7" aria-labelledby="guest-unlocks">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-amber-800"><Lock className="h-4 w-4" />{t('home.guest.notSignedIn')}</p>
+          <h2 id="guest-unlocks" className="mt-1 text-2xl sm:text-3xl">{t('home.guest.unlockTitle')}</h2>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link to="/login" className="btn-secondary"><LogIn className="h-4 w-4" />{t('nav.login')}</Link>
+          <Link to="/register?role=patient" className="btn-accent"><UserPlus className="h-4 w-4" />{t('nav.register')}</Link>
+        </div>
+      </div>
+      <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {UNLOCKS.map(({ icon: Icon, key }) => (
+          <li key={key} className="flex items-start gap-3 rounded-2xl border-2 border-slate-300 bg-surface p-3.5">
+            <span className="relative shrink-0">
+              <Icon className="h-6 w-6 text-slate-500" />
+              <Lock className="absolute -bottom-1 -right-1.5 h-3.5 w-3.5 rounded-full bg-surface text-amber-700" />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-display font-bold">{t(`home.guest.unlock.${key}.title`)}</span>
+              <span className="block text-sm text-slate-600">{t(`home.guest.unlock.${key}.text`)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

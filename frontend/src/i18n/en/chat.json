@@ -32,5 +32,14 @@
   "history.messages": "{count} messages",
   "history.back": "Back to chat",
   "history.mode.voice": "Asked by voice",
-  "history.mode.text": "Typed chat"
+  "history.mode.text": "Typed chat",
+  "chat.signedInAs": "Signed in as {name} · chats are saved",
+  "chat.guestSubtitle": "Guest · log in to chat and save your chats",
+  "chat.autoSaved": "Saved to history",
+  "chat.end": "End chat",
+  "chat.endedTitle": "Chat ended and saved",
+  "chat.endedText": "You can open it again any time from your history below.",
+  "chat.startNew": "Start a new chat",
+  "chat.recentTitle": "Your recent chats",
+  "chat.seeAll": "See all"
 }

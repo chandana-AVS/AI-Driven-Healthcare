@@ -1,4 +1,7 @@
-import { ArrowLeft, BookOpen, History, Loader2, LogIn, MessageCircleHeart, PhoneCall, RotateCcw, Send, UserPlus, X } from 'lucide-react'
+import {
+  ArrowLeft, BookOpen, CheckCircle2, ChevronRight, CircleStop, History, Loader2, Lock, LogIn, MessageCircleHeart, PhoneCall, Plus, Send,
+  UserPlus, X,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -6,12 +9,18 @@ import { usePreferences } from '../context/PreferencesContext'
 import { useSessionState } from '../hooks/useSessionState'
 import { t } from '../i18n'
 import { aiApi, errorMessage } from '../services/api'
-import { ConversationList, historyToMessages, useConversations } from './ChatHistory'
+import { ConversationList, historyToMessages, notifyHistoryChanged, useConversations } from './ChatHistory'
 import { MicButton, SpeakButton, useSpeaker } from './voice'
 
-/** Any page can open the chat, e.g. a button on the homepage: window.dispatchEvent(new Event(OPEN_CHAT_EVENT)). */
+/**
+ * Any page can open the chat: openChat() for a fresh view, openChat({ view: 'history' }) for the saved-chats list, or
+ * openChat({ conversationId }) to continue one saved conversation. Safe to pass straight to onClick (the click event is ignored).
+ */
 export const OPEN_CHAT_EVENT = 'open-health-chat'
-export const openChat = () => window.dispatchEvent(new Event(OPEN_CHAT_EVENT))
+export const openChat = (options) => {
+  const detail = options && typeof options === 'object' && !('nativeEvent' in options) && !(options instanceof Event) ? options : {}
+  window.dispatchEvent(new CustomEvent(OPEN_CHAT_EVENT, { detail }))
+}
 
 const STARTERS = ['chat.starter.fever', 'chat.starter.medicine', 'chat.starter.diet', 'chat.starter.upload']
 const HISTORY_SENT = 20 // recent messages sent with each question (the server uses the last 12)
@@ -23,9 +32,13 @@ const HISTORY_SENT = 20 // recent messages sent with each question (the server u
 export default function ChatWidget() {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
+  const [request, setRequest] = useState(null) // what the last openChat() asked for, e.g. a saved conversation
 
   useEffect(() => {
-    const onOpen = () => setOpen(true)
+    const onOpen = (e) => {
+      setOpen(true)
+      if (e.detail?.view || e.detail?.conversationId) setRequest({ ...e.detail, at: Date.now() })
+    }
     window.addEventListener(OPEN_CHAT_EVENT, onOpen)
     return () => window.removeEventListener(OPEN_CHAT_EVENT, onOpen)
   }, [])
@@ -50,14 +63,20 @@ export default function ChatWidget() {
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="truncate font-display text-base font-bold">{t('chat.title')}</h2>
-              <p className="truncate text-xs text-on-deep-muted">{t('chat.subtitle')}</p>
+              <p className="flex items-center gap-1.5 truncate text-xs text-on-deep-muted">
+                {user ? (
+                  <><span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 ring-2 ring-emerald-200/40" aria-hidden="true" />{t('chat.signedInAs', { name: user.full_name.split(' ')[0] })}</>
+                ) : (
+                  <><Lock className="h-3 w-3 shrink-0" aria-hidden="true" />{t('chat.guestSubtitle')}</>
+                )}
+              </p>
             </div>
             <button type="button" onClick={() => setOpen(false)} aria-label={t('chat.close')}
               className="rounded-full p-1.5 text-on-deep-muted hover:bg-white/10 hover:text-white">
               <X className="h-5 w-5" />
             </button>
           </header>
-          {user ? <ChatBody user={user} /> : <SignedOut onNavigate={() => setOpen(false)} />}
+          {user ? <ChatBody user={user} request={request} /> : <SignedOut onNavigate={() => setOpen(false)} />}
         </section>
       )}
 
@@ -85,11 +104,13 @@ function SignedOut({ onNavigate }) {
   )
 }
 
-function ChatBody({ user }) {
+function ChatBody({ user, request }) {
   const { language } = usePreferences()
   const [messages, setMessages] = useSessionState(`${user.id}:chat:messages`, [])
   const [conversationId, setConversationId] = useSessionState(`${user.id}:chat:conversation`, null)
-  const [showHistory, setShowHistory] = useState(false)
+  const [screen, setScreen] = useState('chat') // chat | history | ended
+  const [ended, setEnded] = useState(null) // { id, title, count } of the chat just ended
+  const [loadingConvo, setLoadingConvo] = useState(false)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -97,7 +118,27 @@ function ChatBody({ user }) {
   const inputRef = useRef(null)
   const speaker = useSpeaker()
 
-  useEffect(() => { inputRef.current?.focus() }, [])
+  useEffect(() => { if (screen === 'chat') inputRef.current?.focus() }, [screen])
+
+  const openConversation = (convo) => {
+    setConversationId(convo.id)
+    setMessages(historyToMessages(convo))
+    setError('')
+    setScreen('chat')
+  }
+
+  // Requests from outside the widget (dashboard "Continue" buttons, "See all chats").
+  useEffect(() => {
+    if (!request) return
+    if (request.view === 'history') { setScreen('history'); return }
+    if (!request.conversationId) return
+    setLoadingConvo(true)
+    aiApi.conversation(request.conversationId)
+      .then(({ data }) => openConversation(data))
+      .catch((err) => { setScreen('chat'); setError(errorMessage(err, t('history.loadFailed'))) })
+      .finally(() => setLoadingConvo(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request])
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages, busy])
@@ -116,6 +157,7 @@ function ChatBody({ user }) {
         messages: next.slice(-HISTORY_SENT).map(({ role, content }) => ({ role, content: content.slice(0, 4000) })),
       })
       setConversationId(data.conversation_id)
+      notifyHistoryChanged()
       setMessages([...next, {
         role: 'assistant', content: data.reply, lang: data.reply_language, emergency: data.is_emergency,
         suggestions: data.suggestions, related: data.related_content,
@@ -131,21 +173,59 @@ function ChatBody({ user }) {
     }
   }
 
-  const startNew = () => { setMessages([]); setConversationId(null); setError(''); setShowHistory(false) }
+  const startNew = () => { setMessages([]); setConversationId(null); setError(''); setEnded(null); setScreen('chat') }
 
-  if (showHistory) {
-    return (
-      <HistoryPanel activeId={conversationId} onBack={() => setShowHistory(false)}
-        onOpen={(convo) => { setConversationId(convo.id); setMessages(historyToMessages(convo)); setError(''); setShowHistory(false) }}
-        onDeleted={(id) => { if (id === conversationId) { setMessages([]); setConversationId(null) } }} />
-    )
+  /** End the chat: it is already saved on the server, so show a "saved" note and the history list. */
+  const endChat = () => {
+    const firstQuestion = messages.find((m) => m.role === 'user')?.content || ''
+    setEnded({ id: conversationId, title: firstQuestion.slice(0, 80), count: messages.length })
+    setMessages([])
+    setConversationId(null)
+    setError('')
+    setScreen('ended')
+    notifyHistoryChanged()
+  }
+
+  const onDeleted = (id) => {
+    if (id === conversationId) { setMessages([]); setConversationId(null) }
+    if (id === ended?.id) setEnded(null)
+  }
+
+  if (loadingConvo) {
+    return <p className="flex flex-1 items-center justify-center gap-2 text-sm text-slate-600" role="status"><Loader2 className="h-4 w-4 animate-spin" />{t('history.loading')}</p>
+  }
+  if (screen === 'history') {
+    return <HistoryPanel activeId={conversationId} onBack={() => setScreen('chat')} onOpen={openConversation} onDeleted={onDeleted} />
+  }
+  if (screen === 'ended') {
+    return <EndedPanel ended={ended} onNew={startNew} onOpen={openConversation} onDeleted={onDeleted} />
   }
 
   const last = messages[messages.length - 1]
   const chips = messages.length === 0 ? STARTERS.map((k) => t(k)) : (!busy && last?.role === 'assistant' && last.suggestions) || []
 
+  const saved = Boolean(conversationId) && messages.length > 0
   return (
     <>
+      <div className="flex items-center gap-2 border-b-2 border-slate-200 bg-slate-50 px-3 py-2">
+        <button type="button" onClick={() => setScreen('history')} disabled={busy}
+          className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-surface px-3 py-1 text-sm font-bold text-slate-900 hover:bg-sun disabled:opacity-50">
+          <History className="h-4 w-4" />{t('history.short')}
+        </button>
+        {saved && (
+          <span className="hidden items-center gap-1 text-xs font-semibold text-emerald-700 min-[380px]:inline-flex">
+            <CheckCircle2 className="h-3.5 w-3.5" />{t('chat.autoSaved')}
+          </span>
+        )}
+        <span className="ml-auto flex items-center gap-2">
+          {messages.length > 0 && (
+            <button type="button" onClick={saved ? endChat : startNew} disabled={busy}
+              className="inline-flex items-center gap-1.5 rounded-full border-2 border-red-700 bg-red-50 px-3 py-1 text-sm font-bold text-red-800 hover:bg-red-100 disabled:opacity-50">
+              <CircleStop className="h-4 w-4" />{t('chat.end')}
+            </button>
+          )}
+        </span>
+      </div>
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
         <Bubble role="assistant">{t('chat.welcome', { name: user.full_name.split(' ')[0] })}</Bubble>
         {messages.map((m, i) => (
@@ -188,6 +268,7 @@ function ChatBody({ user }) {
             ))}
           </div>
         )}
+        {messages.length === 0 && !busy && <RecentInChat onOpen={openConversation} onSeeAll={() => setScreen('history')} />}
       </div>
 
       <form className="border-t border-slate-200 p-3" onSubmit={(e) => { e.preventDefault(); send(draft) }}>
@@ -202,21 +283,7 @@ function ChatBody({ user }) {
             <Send className="h-5 w-5" />
           </button>
         </div>
-        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
-          <span>{t('chat.disclaimer')}</span>
-          <span className="flex shrink-0 items-center gap-3">
-            <button type="button" onClick={() => setShowHistory(true)} disabled={busy}
-              className="inline-flex items-center gap-1 font-semibold hover:text-slate-800">
-              <History className="h-3 w-3" />{t('history.short')}
-            </button>
-            {messages.length > 0 && (
-              <button type="button" onClick={startNew} disabled={busy}
-                className="inline-flex items-center gap-1 font-semibold hover:text-slate-800">
-                <RotateCcw className="h-3 w-3" />{t('chat.clear')}
-              </button>
-            )}
-          </span>
-        </div>
+        <p className="mt-2 text-[11px] text-slate-500">{t('chat.disclaimer')}</p>
       </form>
     </>
   )
@@ -232,6 +299,43 @@ function HistoryPanel({ activeId, onBack, onOpen, onDeleted }) {
       <h3 className="font-display text-lg font-bold">{t('history.title')}</h3>
       <p className="text-xs text-slate-600">{t('history.subtitle')}</p>
       <ConversationList history={history} activeId={activeId} onOpen={onOpen} onDeleted={onDeleted} compact />
+    </div>
+  )
+}
+
+/** Shown after "End chat": confirms the chat was saved, then lists the history with the ended chat highlighted. */
+function EndedPanel({ ended, onNew, onOpen, onDeleted }) {
+  const history = useConversations()
+  return (
+    <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      <div className="rounded-2xl border-2 border-ink bg-leaf p-4 text-on-pastel" role="status">
+        <p className="flex items-center gap-2 font-display text-lg font-bold"><CheckCircle2 className="h-5 w-5 shrink-0" />{t('chat.endedTitle')}</p>
+        {ended?.title && <p className="mt-1 truncate text-sm">“{ended.title}” · {t('history.messages', { count: ended.count })}</p>}
+        <p className="mt-1 text-sm">{t('chat.endedText')}</p>
+        <button type="button" onClick={onNew} className="btn-primary mt-3 w-full"><Plus className="h-4 w-4" />{t('chat.startNew')}</button>
+      </div>
+      <div>
+        <h3 className="flex items-center gap-2 font-display text-lg font-bold"><History className="h-5 w-5" />{t('history.title')}</h3>
+        <p className="mb-2 text-xs text-slate-600">{t('history.subtitle')}</p>
+        <ConversationList history={history} activeId={ended?.id} onOpen={onOpen} onDeleted={onDeleted} compact />
+      </div>
+    </div>
+  )
+}
+
+/** The last three saved chats under the starter questions of an empty chat. */
+function RecentInChat({ onOpen, onSeeAll }) {
+  const history = useConversations(3)
+  if (history.loading || history.error || history.items.length === 0) return null
+  return (
+    <div className="mt-2 space-y-2 border-t-2 border-dashed border-slate-200 pt-3">
+      <div className="flex items-center justify-between">
+        <p className="flex items-center gap-1.5 font-display text-sm font-bold text-slate-800"><History className="h-4 w-4" />{t('chat.recentTitle')}</p>
+        <button type="button" onClick={onSeeAll} className="inline-flex items-center text-xs font-bold text-brand-700 hover:underline">
+          {t('chat.seeAll')}<ChevronRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <ConversationList history={history} onOpen={onOpen} compact />
     </div>
   )
 }

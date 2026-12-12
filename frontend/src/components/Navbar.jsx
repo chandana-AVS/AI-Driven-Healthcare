@@ -1,6 +1,6 @@
 import {
   ALargeSmall, Ambulance, BookOpen, ChevronDown, ClipboardList, FolderHeart, Home, Languages, Library, LogIn, LogOut, Menu,
-  Mic, Moon, Pill, ShieldCheck, Siren, Stethoscope, Sun, User, UserPlus, Users, X,
+  Lock, Mic, Moon, Pill, ShieldCheck, Siren, Stethoscope, Sun, User, UserPlus, UserRound, Users, X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
@@ -94,6 +94,7 @@ function SideNav({ onNavigate }) {
         <Logo />
         <span className="font-display text-2xl font-extrabold leading-none">{t('app.name')}</span>
       </Link>
+      <IdentityCard onNavigate={onNavigate} />
       {onNavigate && <DisplaySwitches />}
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto" aria-label={t('nav.menu')}>
         {nav.main.map(item)}
@@ -105,6 +106,54 @@ function SideNav({ onNavigate }) {
         <span className="flex items-center gap-2 font-display text-lg font-extrabold"><Ambulance className="h-5 w-5" />{t('shell.ambulance')}</span>
         <span className="text-sm text-white/90">{t('shell.ambulanceText')}</span>
       </a>
+    </div>
+  )
+}
+
+/** Who is using the app: a green "Signed in" card with the person's name, or a dashed "Guest" card with log-in links. */
+function IdentityCard({ onNavigate }) {
+  const { user } = useAuth()
+  if (user) {
+    return (
+      <Link to="/profile" onClick={onNavigate} className="mb-5 flex items-center gap-3 rounded-2xl border-2 border-emerald-500 bg-white/10 px-3 py-2.5 transition hover:bg-white/15">
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-marigold-400 font-display text-base font-extrabold text-on-accent">
+          {user.full_name.trim().slice(0, 1).toUpperCase()}
+          <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-deep bg-emerald-500" aria-hidden="true" />
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate font-display font-bold">{user.full_name}</span>
+          <span className="flex items-center gap-1 text-xs text-on-deep-muted">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />{t('shell.signedIn')} · {t(`label.${user.role}`)}
+          </span>
+        </span>
+      </Link>
+    )
+  }
+  return (
+    <div className="mb-5 rounded-2xl border-2 border-dashed border-white/40 px-3 py-3">
+      <p className="flex items-center gap-2 font-display font-bold"><UserRound className="h-5 w-5" />{t('shell.guest')}</p>
+      <p className="mt-0.5 text-xs text-on-deep-muted">{t('shell.guestText')}</p>
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <Link to="/login" onClick={onNavigate} className="rounded-full border-2 border-white/40 px-2 py-1.5 text-center text-sm font-bold hover:bg-white/10">{t('nav.login')}</Link>
+        <Link to="/register" onClick={onNavigate} className="rounded-full border-2 border-ink bg-marigold-400 px-2 py-1.5 text-center text-sm font-bold text-on-accent">{t('nav.register')}</Link>
+      </div>
+    </div>
+  )
+}
+
+/** Slim stripe over every page while nobody is signed in, so a visitor always knows they are a guest. */
+function GuestStripe() {
+  const { user } = useAuth()
+  const { pathname } = useLocation()
+  if (user || pathname === '/login' || pathname === '/register') return null
+  return (
+    <div className="border-b-2 border-ink bg-marigold-100 px-3 py-1.5 text-center text-sm text-on-pastel sm:px-6" role="note"
+      style={{ backgroundImage: 'repeating-linear-gradient(135deg, transparent 0 14px, rgb(0 0 0 / .035) 14px 28px)' }}>
+      <Lock className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
+      <span className="font-bold">{t('shell.guestStripe')}</span>{' '}
+      <Link to="/login" className="font-bold underline underline-offset-2">{t('nav.login')}</Link>
+      {' · '}
+      <Link to="/register" className="font-bold underline underline-offset-2">{t('nav.register')}</Link>
     </div>
   )
 }
@@ -186,12 +235,15 @@ function AvatarMenu() {
   return (
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu" title={user.full_name}
-        className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink bg-marigold-400 font-display text-base font-extrabold text-on-accent transition hover:brightness-95">
+        className="relative flex h-10 w-10 items-center justify-center rounded-full border-2 border-ink bg-marigold-400 font-display text-base font-extrabold text-on-accent transition hover:brightness-95">
         {user.full_name.trim().slice(0, 1).toUpperCase()}
+        <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-slate-50 bg-emerald-500" aria-hidden="true" />
+        <span className="sr-only">{t('shell.signedIn')}</span>
       </button>
       {open && (
         <div role="menu" className="card absolute right-0 top-12 z-50 w-60 p-2 animate-rise">
-          <p className="truncate px-3 pb-2 pt-1 font-display font-bold">{user.full_name}</p>
+          <p className="px-3 pt-1 text-xs font-semibold text-emerald-700">● {t('shell.signedInAs')}</p>
+          <p className="truncate px-3 pb-2 font-display font-bold">{user.full_name}</p>
           <Link to="/profile" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2 font-semibold hover:bg-slate-100"><User className="h-4 w-4" />{t('nav.profile')}</Link>
           <button type="button" role="menuitem" onClick={() => { logout(); navigate('/login') }}
             className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left font-semibold text-red-700 hover:bg-red-50">
@@ -216,6 +268,11 @@ function TopBar({ onMenu }) {
           <Logo className="h-9 w-9" />
           <span className="hidden truncate font-display text-lg font-extrabold sm:inline">{t('app.name')}</span>
         </Link>
+        {!user && (
+          <span className="hidden items-center gap-1.5 rounded-full border-2 border-dashed border-ink bg-marigold-100 px-3 py-1 font-display text-sm font-bold text-on-pastel md:inline-flex">
+            <UserRound className="h-4 w-4" />{t('shell.guest')}
+          </span>
+        )}
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <LanguagePicker />
           <DisplayButtons />
@@ -288,6 +345,7 @@ export default function AppShell({ children }) {
         </div>
       )}
       <TopBar onMenu={() => setDrawer(true)} />
+      <GuestStripe />
       {children}
       <BottomTabs />
     </div>

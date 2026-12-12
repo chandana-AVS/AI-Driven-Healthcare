@@ -1,8 +1,9 @@
 import {
-  AlertTriangle, BookOpen, Check, ChevronRight, Clock, FolderHeart, Languages, Loader2, Mic, Pill, Plus, Siren, Stethoscope,
+  AlertTriangle, BookOpen, Check, ChevronRight, Clock, FolderHeart, Languages, Loader2, Lock, Mic, Pill, Plus, Siren, Stethoscope,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { RecentChats, SignedInStrip } from '../components/account'
 import { StreakBadge, foodLabel, formatTime, markDose, useToday } from '../components/medicines'
 import ForYou from '../components/recommendations'
 import { Spinner } from '../components/ui'
@@ -11,24 +12,29 @@ import { useAsync } from '../hooks/useAsync'
 import { t } from '../i18n'
 import { medicationApi } from '../services/api'
 
-/** Patient home: hero, today's medicines, big task tiles, and personal suggestions. */
+/** Patient home: signed-in strip, hero, today's medicines, recent chats, big task tiles, and personal suggestions. */
 export default function PatientDashboard() {
   const { user } = useAuth()
   return (
     <div className="space-y-12">
-      <Hero name={user.full_name.split(' ')[0]} />
+      <div className="space-y-5">
+        <SignedInStrip />
+        <Hero name={user.full_name.split(' ')[0]} />
+      </div>
       <TodayMedicines />
+      <RecentChats />
       <TaskTiles />
       <ForYou />
     </div>
   )
 }
 
-export function Hero({ name, actions }) {
+export function Hero({ name, eyebrow, actions }) {
   return (
     <section className="outlined grid overflow-hidden bg-deep-2 lg:grid-cols-[1.12fr_1fr]">
       <div className="flex flex-col justify-center gap-4 p-6 sm:gap-5 sm:p-10">
         {name && <p className="font-display text-lg font-bold text-marigold-400">{t('dashboard.hero.greeting', { name })} 🙏</p>}
+        {eyebrow}
         <h1 className="text-[2.1rem] leading-[1.05] sm:text-5xl xl:text-6xl" style={{ color: 'var(--color-on-deep)' }}>
           {t('dashboard.hero.title')}
         </h1>
@@ -124,29 +130,38 @@ function DoseTile({ dose, next, onChange }) {
 
 // ------------------------------------------------------------------ big task tiles
 export const TASKS = [
-  { to: '/assistant', key: 'explain', icon: Languages, bg: 'bg-sun' },
-  { to: '/documents', key: 'records', icon: FolderHeart, bg: 'bg-leaf' },
-  { to: '/medications', key: 'medicines', icon: Pill, bg: 'bg-sky' },
-  { to: '/assistant?tab=symptoms', key: 'symptoms', icon: Stethoscope, bg: 'bg-rose' },
+  { to: '/assistant', key: 'explain', icon: Languages, bg: 'bg-sun', auth: true },
+  { to: '/documents', key: 'records', icon: FolderHeart, bg: 'bg-leaf', auth: true },
+  { to: '/medications', key: 'medicines', icon: Pill, bg: 'bg-sky', auth: true },
+  { to: '/assistant?tab=symptoms', key: 'symptoms', icon: Stethoscope, bg: 'bg-rose', auth: true },
   { to: '/learn', key: 'guide', icon: BookOpen, bg: 'bg-clay' },
   { to: '/emergency', key: 'emergency', icon: Siren, bg: 'bg-rose' },
 ]
 
-export function TaskTiles({ tasks = TASKS }) {
+/** Big task tiles. With `guest`, tiles that need an account carry a "Log in to use" lock badge. */
+export function TaskTiles({ tasks = TASKS, guest = false }) {
   return (
     <section>
       <h2 className="text-2xl sm:text-3xl">{t('dashboard.need.title')}</h2>
-      <p className="mb-5 text-slate-600">{t('dashboard.need.text')}</p>
+      <p className="mb-5 text-slate-600">{t(guest ? 'home.guest.tilesText' : 'dashboard.need.text')}</p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {tasks.map(({ to, key, icon: Icon, bg }) => (
-          <Link key={key} to={to} className={`tile text-on-pastel ${bg}`}>
-            <span className="icon-ring h-14 w-14"><Icon className="h-6 w-6" /></span>
-            <span className="min-w-0">
-              <span className="block font-display text-xl font-bold leading-tight">{t(`dashboard.tile.${key}.title`)}</span>
-              <span className="block text-[0.95rem]">{t(`dashboard.tile.${key}.text`)}</span>
-            </span>
-          </Link>
-        ))}
+        {tasks.map(({ to, key, icon: Icon, bg, auth }) => {
+          const locked = guest && auth
+          return (
+            <Link key={key} to={to} className={`tile text-on-pastel ${bg} ${locked ? 'border-dashed' : ''}`}>
+              <span className="icon-ring h-14 w-14"><Icon className="h-6 w-6" /></span>
+              <span className="min-w-0">
+                <span className="block font-display text-xl font-bold leading-tight">{t(`dashboard.tile.${key}.title`)}</span>
+                <span className="block text-[0.95rem]">{t(`dashboard.tile.${key}.text`)}</span>
+                {locked && (
+                  <span className="mt-2 inline-flex items-center gap-1 rounded-full border-2 border-ink bg-surface px-2 py-0.5 text-xs font-bold text-slate-900">
+                    <Lock className="h-3 w-3" />{t('home.guest.locked')}
+                  </span>
+                )}
+              </span>
+            </Link>
+          )
+        })}
       </div>
     </section>
   )
